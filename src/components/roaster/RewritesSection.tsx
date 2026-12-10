@@ -7,7 +7,9 @@ import { Card } from "@/components/ui/Card";
 import { SegmentedTabs, type TabOption } from "@/components/ui/SegmentedTabs";
 import { Tag } from "@/components/ui/Tag";
 import { Toast } from "@/components/ui/Toast";
+import { cn } from "@/lib/cn";
 import type { NormalizedRewrite } from "@/lib/roast";
+import { sanitizeCtaList, sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
 
 const ANGLE_TABS: readonly TabOption<NormalizedRewrite["angle"]>[] = [
   { value: "Outcome-Focused", label: "Outcome-Focused" },
@@ -91,7 +93,7 @@ export function RewritesSection({
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
       }
-      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1200);
     } catch {
       setToastMessage("Unable to copy rewrite");
     }
@@ -101,9 +103,13 @@ export function RewritesSection({
     return null;
   }
 
-  const displayCurrentH1 = currentH1?.trim() || "No H1 found above the fold";
+  const displayCurrentH1 =
+    (currentH1 ? sanitizeDisplayText(currentH1) : "") ||
+    "No H1 found above the fold";
   const displayCurrentSubcopy =
-    currentSubcopy?.trim() || "No supporting subcopy detected above the fold.";
+    (currentSubcopy ? sanitizeDisplayText(currentSubcopy) : "") ||
+    "No supporting subcopy detected above the fold.";
+  const cleanCtas = sanitizeCtaList(detectedCtas);
 
   return (
     <>
@@ -138,37 +144,37 @@ export function RewritesSection({
         {/* Side-by-Side Before & After on Desktop, Stacked on Mobile */}
         <div
           role="tabpanel"
-          className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2"
+          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2"
         >
           {/* Before: Muted Paper Card with Ember BEFORE Tag */}
           <Card
             surface="paper"
             data-anim="rewrite-card"
-            className="flex flex-col justify-between p-6 sm:p-7"
+            className="overflow-hidden"
           >
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-4">
-                <Tag tone="ember">BEFORE</Tag>
-                <span className="font-mono text-[14px] font-bold text-ink">
-                  {domain}
-                </span>
-              </div>
-
-              <h3 className="font-display text-[24px] font-extrabold leading-[1.12] tracking-[-0.025em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
-                {displayCurrentH1}
-              </h3>
-
-              <p className="text-[17px] leading-[1.6] text-ink [overflow-wrap:anywhere]">
-                {displayCurrentSubcopy}
-              </p>
+            <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-6 py-3.5">
+              <Tag tone="ember">BEFORE</Tag>
+              <span className="font-mono text-[14px] font-bold text-ink">
+                {domain}
+              </span>
             </div>
 
-            <div className="mt-6 border-t-2 border-ink pt-5">
-              {detectedCtas.length > 0 ? (
+            <div className="flex flex-col gap-6 p-6">
+              <div className="space-y-4">
+                <h3 className="font-display text-[24px] font-extrabold leading-[1.12] tracking-[-0.025em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
+                  {displayCurrentH1}
+                </h3>
+
+                <p className="text-[17px] leading-[1.6] text-ink [overflow-wrap:anywhere]">
+                  {displayCurrentSubcopy}
+                </p>
+              </div>
+
+              {cleanCtas.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2.5">
-                  {detectedCtas.slice(0, 4).map((cta) => (
+                  {cleanCtas.slice(0, 4).map((cta, index) => (
                     <span
-                      key={cta}
+                      key={`${cta}-${index}`}
                       className="inline-flex min-h-[40px] items-center rounded-control border-2 border-ink bg-card px-3.5 py-1.5 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]"
                     >
                       {cta}
@@ -185,11 +191,12 @@ export function RewritesSection({
 
           {/* After: White Card, Hard Shadow, Mint AFTER Tag, Why Strip + Copy Button */}
           <Card
+            key={activeRewrite.angle}
             surface="card"
             data-anim="rewrite-card"
-            className="flex flex-col justify-between overflow-hidden"
+            className="roast-rewrite-enter overflow-hidden"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-5 py-3.5">
+            <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-6 py-3.5">
               <div className="flex items-center gap-3">
                 <div className="flex shrink-0 items-center gap-2" aria-hidden="true">
                   <span className="h-3 w-3 rounded-full border-2 border-ink bg-ink" />
@@ -202,16 +209,18 @@ export function RewritesSection({
               <Tag tone="sun">{activeRewrite.angle}</Tag>
             </div>
 
-            <div className="flex-1 space-y-4 p-6 sm:p-7">
-              <h3 className="font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
-                {renderWithPlaceholders(activeRewrite.headline)}
-              </h3>
+            <div className="flex flex-col gap-6 p-6">
+              <div className="space-y-4">
+                <h3 className="font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
+                  {renderWithPlaceholders(activeRewrite.headline)}
+                </h3>
 
-              <p className="text-[17px] leading-[1.6] text-ink sm:text-[18px] [overflow-wrap:anywhere]">
-                {renderWithPlaceholders(activeRewrite.subheadline)}
-              </p>
+                <p className="text-[17px] leading-[1.6] text-ink sm:text-[18px] [overflow-wrap:anywhere]">
+                  {renderWithPlaceholders(activeRewrite.subheadline)}
+                </p>
+              </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-ember px-4 py-2 font-sans text-[16px] font-bold text-ink shadow-button [overflow-wrap:anywhere]">
                   {activeRewrite.primaryCta}
                 </span>
@@ -238,7 +247,10 @@ export function RewritesSection({
                 variant="secondary"
                 size="md"
                 onClick={handleCopyRewrite}
-                className="w-full shrink-0 sm:w-auto"
+                className={cn(
+                  "w-full shrink-0 sm:w-auto",
+                  copied && "bg-mint hover:bg-mint"
+                )}
               >
                 {copied ? (
                   <Check

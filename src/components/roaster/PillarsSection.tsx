@@ -3,6 +3,7 @@ import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Stamp } from "@/components/ui/Stamp";
 import { Tag } from "@/components/ui/Tag";
 import type { NormalizedPillar } from "@/lib/roast";
+import { sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
 
 interface PillarsSectionProps {
   pillars: NormalizedPillar[];
@@ -29,7 +30,7 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
       <div className="space-y-6">
         {sortedPillars.map((pillar) => {
           const isStrong = pillar.score >= 80;
-          const cleanQuote = pillar.quote.trim();
+          const cleanQuote = sanitizeDisplayText(pillar.quote);
           const hasMissingPlaceholder =
             !cleanQuote || /none found/i.test(cleanQuote);
           const showQuoteBlock = !(isStrong && hasMissingPlaceholder);
@@ -69,14 +70,14 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                 </div>
 
                 {/* Right Column: Quote, Diagnosis (18px), Fix/Upgrade Block */}
-                <div className="flex min-w-0 flex-col justify-between gap-5 lg:col-span-8">
+                <div className="flex min-w-0 flex-col justify-start gap-5 lg:col-span-8">
                   {showQuoteBlock ? (
-                    <div className="space-y-2.5 rounded-control border-2 border-ink bg-paper p-4 sm:p-5">
+                    <div className="flex flex-col items-start gap-3 rounded-control border-2 border-ink bg-paper px-5 py-4">
                       <Tag tone={isStrong ? "mint" : "ember"}>
                         {isStrong ? "STRONG" : "FLAGGED"}
                       </Tag>
 
-                      <p className="text-[18px] font-semibold leading-[1.6] text-ink [overflow-wrap:anywhere]">
+                      <p className="m-0 text-[18px] font-semibold leading-[1.55] text-ink [overflow-wrap:anywhere]">
                         {hasMissingPlaceholder ? (
                           <span className="italic">
                             No clear copy detected above the fold

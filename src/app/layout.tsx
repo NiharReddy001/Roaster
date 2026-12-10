@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Bricolage_Grotesque,
   Instrument_Sans,
@@ -33,6 +33,10 @@ export const metadata: Metadata = {
   title: "Roaster — Landing Page Conversion Audit",
   description:
     "Score above-the-fold clarity, value specificity, CTA friction, and trust signals with actionable hero copy rewrites.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#FFF3E3",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

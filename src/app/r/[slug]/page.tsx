@@ -7,6 +7,7 @@ import { Footer } from "@/components/roaster/Footer";
 import { Navbar } from "@/components/roaster/Navbar";
 import { PillarsSection } from "@/components/roaster/PillarsSection";
 import { RewritesSection } from "@/components/roaster/RewritesSection";
+import { ScoreOdometer } from "@/components/roaster/ScoreOdometer";
 import { Card } from "@/components/ui/Card";
 import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
@@ -16,10 +17,19 @@ import { db } from "@/db";
 import { audits } from "@/db/schema";
 import { cn } from "@/lib/cn";
 import { normalizeAuditForView } from "@/lib/roast";
+import { sanitizeCtaList, sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
 import ReportLoading from "./loading";
 
 interface ReportPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateStaticParams() {
+  return [
+    { slug: "resend-com-preset" },
+    { slug: "cal-com-preset" },
+    { slug: "posthog-com-preset" },
+  ];
 }
 
 const SCORING_RUBRIC = [
@@ -134,8 +144,12 @@ async function ReportContent({ params }: ReportPageProps) {
     report.pillars.find((p) => p.key === report.priorityPillarKey) ??
     sortedPillars[0];
 
-  const ctasCount = scrapedData?.ctas.length ?? 0;
-  const navCount = scrapedData?.navLinks.length ?? 0;
+  const cleanCtas = scrapedData ? sanitizeCtaList(scrapedData.ctas) : [];
+  const cleanNavLinks = scrapedData
+    ? sanitizeCtaList(scrapedData.navLinks)
+    : [];
+  const ctasCount = cleanCtas.length;
+  const navCount = cleanNavLinks.length;
 
   return (
     <div className="relative flex min-h-screen flex-col bg-paper text-ink">
@@ -145,7 +159,7 @@ async function ReportContent({ params }: ReportPageProps) {
         {/* Full-Width Score Hero Band Coloured by Doneness */}
         <section
           aria-label="Overall Score and Executive Verdict"
-          className={cn("w-full border-b-2 border-ink py-12 lg:py-16", doneness.bandClass)}
+          className={cn("w-full border-b-2 border-ink py-8 lg:py-9", doneness.bandClass)}
         >
           <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
             {/* Meta Bar: Mono Domain Link, Date, Sample Tag */}
@@ -180,23 +194,21 @@ async function ReportContent({ params }: ReportPageProps) {
             </div>
 
             {/* Giant Score + Rotated Stamp + Executive Verdict + Highest-Leverage Fix */}
-            <div className="mt-10 grid grid-cols-1 items-end gap-10 lg:grid-cols-12">
+            <div className="mt-6 grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
               <div className="lg:col-span-5">
                 <div className="flex flex-wrap items-end gap-4">
                   <div className="flex items-baseline gap-2">
-                    <span
-                      data-anim="score-number"
-                      className="font-display text-[clamp(140px,22vw,280px)] font-extrabold leading-[0.84] tracking-[-0.05em] tabular-nums"
-                    >
-                      {score}
-                    </span>
+                    <ScoreOdometer
+                      value={score}
+                      className="font-display text-[clamp(140px,22vw,280px)] font-extrabold leading-[0.84] tracking-[-0.05em]"
+                    />
                     <span className="font-mono text-[22px] font-bold sm:text-[28px]">
                       /100
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-6">
+                <div className="mt-4">
                   <Stamp
                     score={score}
                     variant="outline"
@@ -240,7 +252,7 @@ async function ReportContent({ params }: ReportPageProps) {
         </section>
 
         {/* Main Report Flow */}
-        <div className="mx-auto max-w-[1200px] space-y-16 px-4 py-12 sm:px-6 lg:space-y-24 lg:py-16">
+        <div className="mx-auto max-w-[1200px] space-y-16 px-4 pt-8 pb-12 sm:px-6 lg:space-y-24 lg:pt-8 lg:pb-16">
           {/* Pillar Summary: Shown ONCE as 4 Tiles Directly Under the Hero */}
           <section aria-label="Pillar Summary">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -289,9 +301,15 @@ async function ReportContent({ params }: ReportPageProps) {
           <RewritesSection
             rewrites={report.rewrites}
             domain={domain}
-            currentH1={scrapedData?.h1 ?? null}
-            currentSubcopy={scrapedData?.metaDescription ?? null}
-            detectedCtas={scrapedData?.ctas ?? []}
+            currentH1={
+              scrapedData?.h1 ? sanitizeDisplayText(scrapedData.h1) : null
+            }
+            currentSubcopy={
+              scrapedData?.metaDescription
+                ? sanitizeDisplayText(scrapedData.metaDescription)
+                : null
+            }
+            detectedCtas={cleanCtas}
           />
 
           {/* Extracted Page Data & Methodology Terminal Accordion */}
@@ -361,34 +379,40 @@ async function ReportContent({ params }: ReportPageProps) {
                       <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
                         <dt className="font-bold text-sun">Title</dt>
                         <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.title || "None"}
+                          {scrapedData.title
+                            ? sanitizeDisplayText(scrapedData.title)
+                            : "None"}
                         </dd>
                       </div>
                       <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
                         <dt className="font-bold text-sun">H1</dt>
                         <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.h1 ?? "None detected"}
+                          {scrapedData.h1
+                            ? sanitizeDisplayText(scrapedData.h1)
+                            : "None detected"}
                         </dd>
                       </div>
                       <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
                         <dt className="font-bold text-sun">Meta Description</dt>
                         <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.metaDescription ?? "None detected"}
+                          {scrapedData.metaDescription
+                            ? sanitizeDisplayText(scrapedData.metaDescription)
+                            : "None detected"}
                         </dd>
                       </div>
                       <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
                         <dt className="font-bold text-sun">CTAs</dt>
                         <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.ctas.length > 0
-                            ? scrapedData.ctas.join(" · ")
+                          {cleanCtas.length > 0
+                            ? cleanCtas.join(" • ")
                             : "None detected"}
                         </dd>
                       </div>
                       <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
                         <dt className="font-bold text-sun">Nav Links</dt>
                         <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.navLinks.length > 0
-                            ? scrapedData.navLinks.join(" · ")
+                          {cleanNavLinks.length > 0
+                            ? cleanNavLinks.join(" • ")
                             : "None detected"}
                         </dd>
                       </div>

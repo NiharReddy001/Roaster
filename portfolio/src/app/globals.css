@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+
+  --color-paper: #fff3e3;
+  --color-card: #ffffff;
+  --color-ink: #15110e;
+  --color-ember: #ff4a1c;
+  --color-sun: #ffd23f;
+  --color-mint: #2fd28a;
+  --color-tint: #ffe9c7;
+
+  --paper: var(--color-paper);
+  --ink: var(--color-ink);
+
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-tag: 6px;
+
+  --shadow-card: 6px 6px 0 0 #15110e;
+  --shadow-button: 4px 4px 0 0 #15110e;
+  --shadow-hover: 8px 8px 0 0 #15110e;
+  --shadow-active: 0 0 0 0 #15110e;
+}
+
+@theme {
+  --color-paper: #fff3e3;
+  --color-card: #ffffff;
+  --color-ink: #15110e;
+  --color-ember: #ff4a1c;
+  --color-sun: #ffd23f;
+  --color-mint: #2fd28a;
+  --color-tint: #ffe9c7;
+
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-tag: 6px;
+
+  --shadow-card: 6px 6px 0 0 #15110e;
+  --shadow-button: 4px 4px 0 0 #15110e;
+  --shadow-hover: 8px 8px 0 0 #15110e;
+  --shadow-active: 0 0 0 0 #15110e;
+
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-instrument), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  background-color: var(--paper);
+  color-scheme: light;
+  scroll-behavior: smooth;
+  scrollbar-color: var(--ink) var(--paper);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--ink);
+  border: 2px solid var(--paper);
+  border-radius: 6px;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--color-sun);
+  outline-offset: 2px;
+}
+
+.roast-focus-ring:focus-visible {
+  outline: 3px solid var(--color-sun);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ink), var(--shadow-button);
+}
+
+.roast-interactive {
+  transition:
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roast-interactive:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-hover);
+  }
+}
+
+.roast-interactive:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: var(--shadow-active);
+}
+
+.roast-dot-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink) 8%, transparent) 1.5px,
+    transparent 1.5px
+  );
+  background-size: 20px 20px;
+}
+
+@media (min-width: 1024px) {
+  .roast-hero-card {
+    transform: rotate(-2deg) translateZ(0);
+    backface-visibility: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .roast-interactive,
+  .roast-interactive:hover:not(:disabled),
+  .roast-interactive:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}

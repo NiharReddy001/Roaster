@@ -2,7 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Card } from "@/components/ui/Card";
 import { Stamp } from "@/components/ui/Stamp";
 import { Tag } from "@/components/ui/Tag";
@@ -10,26 +10,27 @@ import { cn } from "@/lib/cn";
 
 type SpecimenMode = "before" | "after";
 
-export function SpecimenCard() {
+export function SpecimenCard({ tiltDeg = 0 }: { tiltDeg?: number }) {
   const [mode, setMode] = useState<SpecimenMode>("before");
   const score = mode === "before" ? 68 : 91;
 
   return (
-    <div className="relative py-4 sm:px-4">
+    <div className="roast-hero-card-enter relative px-3 py-4 sm:px-6">
       {/* Flat decorative shapes behind the hero card */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-4 -right-2 h-28 w-28 rounded-full border-2 border-ink bg-sun sm:h-36 sm:w-36"
+        className="pointer-events-none absolute top-0 right-0 h-28 w-28 rounded-full border-2 border-ink bg-sun sm:h-32 sm:w-32"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-3 -left-2 h-20 w-40 rounded-b-full border-2 border-ink bg-ember sm:h-24 sm:w-48"
+        className="pointer-events-none absolute bottom-0 left-0 h-16 w-32 rounded-b-full border-2 border-ink bg-ember sm:h-20 sm:w-40"
       />
 
       <Card
         surface="card"
         data-anim="hero-card"
-        className="relative overflow-hidden lg:-rotate-2"
+        style={{ "--hero-tilt": `${tiltDeg}deg` } as CSSProperties}
+        className="roast-hero-card relative overflow-hidden transition-transform duration-150 ease-out motion-reduce:transition-none"
       >
         {/* Header Bar with Three Dots (ink, ember, sun) + Before/After Segmented Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-4 py-3">
@@ -72,7 +73,7 @@ export function SpecimenCard() {
         </div>
 
         {/* Score + Stamp Strip */}
-        <div className="flex items-center justify-between gap-4 border-b-2 border-ink bg-card px-5 py-4">
+        <div className="flex items-center justify-between gap-4 border-b-2 border-ink bg-card px-5 py-3">
           <div className="flex items-baseline gap-2">
             <span
               data-anim="score-number"
@@ -95,7 +96,7 @@ export function SpecimenCard() {
         </div>
 
         {/* Before / After Body */}
-        <div className="min-h-[240px] p-5 sm:p-6">
+        <div className="min-h-[200px] p-5">
           {mode === "before" ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">

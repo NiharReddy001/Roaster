@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { getDoneness } from "./doneness";
 
@@ -16,9 +19,41 @@ export function ScoreBar({
 }: ScoreBarProps) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const doneness = getDoneness(clamped);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced || typeof IntersectionObserver === "undefined") {
+      const id = requestAnimationFrame(() => setRevealed(true));
+      return () => cancelAnimationFrame(id);
+    }
+
+    const node = barRef.current;
+    if (!node) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
+      ref={barRef}
       role="meter"
       data-anim="pillar-bar"
       aria-label={`Score ${clamped} out of 100, ${doneness.label}`}
@@ -33,9 +68,14 @@ export function ScoreBar({
       )}
     >
       <div
-        style={{ width: `${clamped}%` }}
+        style={{
+          width: `${clamped}%`,
+          transformOrigin: "left center",
+          transform: revealed ? "scaleX(1)" : "scaleX(0)",
+          transition: "transform 420ms ease-out",
+        }}
         className={cn(
-          "h-full border-r-2 border-ink transition-[width] duration-150 motion-reduce:transition-none",
+          "h-full border-r-2 border-ink motion-reduce:!transform-none motion-reduce:transition-none",
           clamped === 100 && "border-r-0",
           clamped === 0 && "border-r-0",
           doneness.barFillClass

@@ -3,6 +3,7 @@
 import { Check, Link2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 
 interface CopyReportLinkButtonProps {
   slug: string;
@@ -34,7 +35,7 @@ export function CopyReportLinkButton({ slug }: CopyReportLinkButtonProps) {
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }
-      timerRef.current = setTimeout(() => setCopied(false), 2000);
+      timerRef.current = setTimeout(() => setCopied(false), 1200);
     } catch {
       setCopied(false);
     }
@@ -45,7 +46,10 @@ export function CopyReportLinkButton({ slug }: CopyReportLinkButtonProps) {
       variant="secondary"
       size="md"
       onClick={handleCopy}
-      className="w-full justify-center"
+      className={cn(
+        "w-full justify-center",
+        copied && "bg-mint hover:bg-mint"
+      )}
     >
       {copied ? (
         <Check aria-hidden="true" className="h-4 w-4 stroke-[2.5] text-ink" />

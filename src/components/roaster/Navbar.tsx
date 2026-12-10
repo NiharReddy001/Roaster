@@ -86,7 +86,7 @@ export function Navbar({
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
       }
-      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1200);
     } catch {
       setToastMessage("Unable to copy share link");
     }
@@ -152,7 +152,10 @@ export function Navbar({
                     size="md"
                     aria-label="Copy share link"
                     onClick={handleCopyLink}
-                    className="px-2.5 text-[14px] sm:px-4 sm:text-[16px]"
+                    className={cn(
+                      "px-2.5 text-[14px] sm:px-4 sm:text-[16px]",
+                      copied && "bg-mint hover:bg-mint"
+                    )}
                   >
                     {copied ? (
                       <Check

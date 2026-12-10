@@ -45,11 +45,11 @@ export function RoastLoadingView({
   return (
     <section
       aria-label="Audit in progress"
-      className="mx-auto w-full max-w-[820px] px-4 py-12 sm:px-6 lg:py-16"
+      className="mx-auto flex min-h-[calc(100vh-80px)] w-full max-w-[820px] items-center justify-center px-4 py-6 sm:px-6"
     >
-      <Card surface="card" className="overflow-hidden">
+      <Card surface="card" className="w-full overflow-hidden">
         {/* Top Inspection Bar: Domain, Mono Timer, Ghost Cancel Button */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink bg-paper px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink bg-paper px-4 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex shrink-0 items-center gap-2" aria-hidden="true">
               <span className="h-3.5 w-3.5 rounded-full border-2 border-ink bg-ink" />
@@ -78,29 +78,29 @@ export function RoastLoadingView({
         </div>
 
         {/* Wireframe Viewport with Warm Skeletons & 4px Ember Scan Line */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden border-b-2 border-ink bg-card">
+        <div className="relative h-[200px] w-full overflow-hidden border-b-2 border-ink bg-card sm:h-[224px]">
           <div
             aria-hidden="true"
-            className="flex h-full flex-col justify-between p-5 sm:p-8"
+            className="flex h-full flex-col justify-between p-4 sm:p-5"
           >
-            <div className="flex items-center justify-between border-b-2 border-dashed border-ink/30 pb-3.5">
-              <div className="h-4 w-24 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
+            <div className="flex items-center justify-between border-b-2 border-dashed border-ink/30 pb-2.5">
+              <div className="h-3.5 w-24 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
               <div className="flex items-center gap-3">
-                <div className="h-3.5 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
-                <div className="h-3.5 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
-                <div className="hidden h-3.5 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton sm:block" />
+                <div className="h-3 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
+                <div className="h-3 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
+                <div className="hidden h-3 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton sm:block" />
               </div>
             </div>
 
-            <div className="my-auto space-y-4 py-2">
-              <div className="h-10 w-3/4 rounded-control border-2 border-dashed border-ink/30 bg-skeleton sm:h-12" />
-              <div className="space-y-2.5">
-                <div className="h-4 w-4/5 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
-                <div className="h-4 w-3/5 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
+            <div className="my-auto space-y-3 py-1">
+              <div className="h-9 w-3/4 rounded-control border-2 border-dashed border-ink/30 bg-skeleton sm:h-10" />
+              <div className="space-y-2">
+                <div className="h-3.5 w-4/5 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
+                <div className="h-3.5 w-3/5 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
               </div>
-              <div className="flex items-center gap-3 pt-2">
-                <div className="h-11 w-36 rounded-control border-2 border-dashed border-ink/30 bg-skeleton" />
-                <div className="h-11 w-32 rounded-control border-2 border-dashed border-ink/30 bg-skeleton" />
+              <div className="flex items-center gap-3 pt-1">
+                <div className="h-10 w-36 rounded-control border-2 border-dashed border-ink/30 bg-skeleton" />
+                <div className="h-10 w-32 rounded-control border-2 border-dashed border-ink/30 bg-skeleton" />
               </div>
             </div>
           </div>
@@ -114,17 +114,17 @@ export function RoastLoadingView({
         </div>
 
         {/* Step Readout + 4 Rectangular Step Tiles */}
-        <div className="p-5 sm:p-6">
+        <div className="p-4 sm:p-5">
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-ink pb-5"
+            className="flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-ink pb-3.5"
           >
             <div>
-              <p className="font-display text-[36px] font-extrabold leading-none tracking-[-0.035em] text-ink sm:text-[44px]">
+              <p className="font-display text-[32px] font-extrabold leading-none tracking-[-0.035em] text-ink sm:text-[38px]">
                 STEP {currentStepNumber}/{LOADING_STEPS.length}
               </p>
-              <p className="mt-2 font-sans text-[17px] font-bold text-ink">
+              <p className="mt-1.5 font-sans text-[16px] font-bold text-ink">
                 {currentStepLabel}
               </p>
             </div>
@@ -133,7 +133,7 @@ export function RoastLoadingView({
             </span>
           </div>
 
-          <ol className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ol className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {LOADING_STEPS.map((label, index) => {
               const isDone = index < activeStep;
               const isActive = index === activeStep;
@@ -142,8 +142,9 @@ export function RoastLoadingView({
                 <li
                   key={label}
                   data-anim="step-tile"
+                  data-state={isDone ? "done" : isActive ? "active" : "pending"}
                   className={cn(
-                    "flex min-h-[52px] items-center gap-3 rounded-control px-4 py-3 font-sans text-[16px] font-bold",
+                    "flex min-h-[46px] items-center gap-3 rounded-control px-3.5 py-2.5 font-sans text-[16px] font-bold",
                     isDone &&
                       "border-2 border-ink bg-mint text-ink",
                     isActive &&

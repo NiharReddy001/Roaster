@@ -12,6 +12,9 @@
   --color-sky: #7cc8ff;
   --color-skeleton: #ffe9c7;
 
+  --paper: var(--color-paper);
+  --ink: var(--color-ink);
+
   --radius-card: 16px;
   --radius-control: 12px;
   --radius-tag: 6px;
@@ -32,6 +35,9 @@
   --color-sky: #7cc8ff;
   --color-skeleton: #ffe9c7;
 
+  --paper: var(--color-paper);
+  --ink: var(--color-ink);
+
   --radius-card: 16px;
   --radius-control: 12px;
   --radius-tag: 6px;
@@ -47,7 +53,26 @@
 }
 
 html {
+  background-color: var(--paper);
+  color-scheme: light;
   scroll-behavior: smooth;
+  scrollbar-color: var(--ink) var(--paper);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--ink);
+  border: 2px solid var(--paper);
+  border-radius: 6px;
 }
 
 body {
@@ -112,6 +137,122 @@ summary:focus-visible,
   background-size: 20px 20px;
 }
 
+@keyframes roast-ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes roast-scan-sweep {
+  0% {
+    top: 8%;
+  }
+  100% {
+    top: 92%;
+  }
+}
+
+@keyframes roast-step-done {
+  0% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes roast-hero-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes roast-marker-wipe {
+  0% {
+    transform: skewX(-6deg) scaleX(0);
+  }
+  100% {
+    transform: skewX(-6deg) scaleX(1);
+  }
+}
+
+@keyframes roast-stamp-slam {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-16deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+
+@keyframes roast-rewrite-enter {
+  0% {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+[data-anim="ticker"] {
+  animation: roast-ticker 28s linear infinite;
+  will-change: transform;
+}
+
+[data-anim="ticker"]:hover {
+  animation-play-state: paused;
+}
+
+[data-anim="scan-line"] {
+  animation: roast-scan-sweep 1.5s ease-in-out infinite alternate;
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--color-ember) 55%, transparent);
+}
+
+[data-anim="step-tile"][data-state="done"] {
+  animation: roast-step-done 180ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+[data-anim="hero-headline"] {
+  animation: roast-hero-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.roast-hero-card-enter {
+  animation: roast-hero-enter 320ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.roast-marker-wipe {
+  transform-origin: left center;
+  animation: roast-marker-wipe 340ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (min-width: 1024px) {
+  .roast-hero-card {
+    transform: rotate(calc(-2deg + var(--hero-tilt, 0deg))) translateZ(0);
+    backface-visibility: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+[data-anim="verdict-stamp"] {
+  animation: roast-stamp-slam 160ms 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.roast-rewrite-enter {
+  animation: roast-rewrite-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -122,5 +263,37 @@ summary:focus-visible,
   .roast-interactive:active:not(:disabled) {
     transition: none;
     transform: none;
+  }
+
+  [data-anim="ticker"],
+  [data-anim="scan-line"],
+  [data-anim="step-tile"][data-state="done"],
+  [data-anim="hero-headline"],
+  .roast-hero-card-enter,
+  .roast-marker-wipe,
+  [data-anim="verdict-stamp"],
+  .roast-rewrite-enter {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-anim="ticker"],
+  .roast-hero-card-enter,
+  .roast-rewrite-enter {
+    transform: none !important;
+  }
+
+  .roast-marker-wipe {
+    transform: skewX(-6deg) !important;
+  }
+
+  @media (min-width: 1024px) {
+    .roast-hero-card {
+      transform: rotate(-2deg) translateZ(0);
+    }
+  }
+
+  [data-anim="verdict-stamp"] {
+    transform: rotate(-6deg) !important;
   }
 }

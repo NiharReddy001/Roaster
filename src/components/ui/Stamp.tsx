@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { getDoneness } from "./doneness";
 
 interface StampProps {
-  score: number;
+  score?: number;
+  label?: ReactNode;
   variant?: "solid" | "outline";
   rotate?: "none" | "6deg" | "-4deg" | "-6deg";
   size?: "sm" | "md" | "lg";
@@ -24,7 +26,8 @@ const SIZE_CLASSES: Record<NonNullable<StampProps["size"]>, string> = {
 };
 
 export function Stamp({
-  score,
+  score = 55,
+  label,
   variant = "solid",
   rotate = "none",
   size = "md",
@@ -46,7 +49,7 @@ export function Stamp({
         className
       )}
     >
-      {doneness.label}
+      {label ?? doneness.label}
     </span>
   );
 }

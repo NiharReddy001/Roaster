@@ -189,7 +189,9 @@ async function ReportContent({ params }: ReportPageProps) {
                     : "border-ink bg-card text-ink"
                 )}
               >
-                {formatReadableDate(audit.createdAt)}
+                {audit.isPreset
+                  ? "Verified Sample"
+                  : formatReadableDate(audit.createdAt)}
               </span>
             </div>
 
@@ -323,9 +325,9 @@ async function ReportContent({ params }: ReportPageProps) {
                 <summary className="flex min-h-[64px] cursor-pointer list-none flex-wrap items-center justify-between gap-4 px-6 py-4 select-none transition-colors duration-150 hover:bg-ink roast-focus-ring [&::-webkit-details-marker]:hidden">
                   <div className="flex items-center gap-3">
                     <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-                      <span className="h-3 w-3 rounded-full bg-ember" />
-                      <span className="h-3 w-3 rounded-full bg-sun" />
-                      <span className="h-3 w-3 rounded-full bg-mint" />
+                      <span className="h-3 w-3 rounded-[2px] border border-paper/50 bg-ember" />
+                      <span className="h-3 w-3 rounded-[2px] border border-paper/50 bg-sun" />
+                      <span className="h-3 w-3 rounded-[2px] border border-paper/50 bg-mint" />
                     </div>
                     <span className="font-display text-[20px] font-extrabold text-paper sm:text-[22px]">
                       Inspect extracted data &amp; methodology
@@ -344,27 +346,6 @@ async function ReportContent({ params }: ReportPageProps) {
                 </summary>
 
                 <div className="space-y-8 border-t-2 border-paper/25 p-6 sm:p-8">
-                  <div>
-                    <p className="font-mono text-[14px] font-bold uppercase tracking-[0.06em] text-sun">
-                      {"// SCORING RUBRIC"}
-                    </p>
-                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {SCORING_RUBRIC.map((item) => (
-                        <div
-                          key={item.name}
-                          className="rounded-control border-2 border-paper/25 bg-ink p-4"
-                        >
-                          <p className="font-display text-[18px] font-bold text-sun">
-                            {item.name}
-                          </p>
-                          <p className="mt-1.5 font-sans text-[16px] leading-[1.55] text-paper">
-                            {item.detail}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
                   <div>
                     <p className="font-mono text-[14px] font-bold uppercase tracking-[0.06em] text-sun">
                       {"// EXTRACTED PAGE FIELDS"}
@@ -417,6 +398,27 @@ async function ReportContent({ params }: ReportPageProps) {
                         </dd>
                       </div>
                     </dl>
+                  </div>
+
+                  <div>
+                    <p className="font-mono text-[14px] font-bold uppercase tracking-[0.06em] text-sun">
+                      {"// SCORING RUBRIC"}
+                    </p>
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      {SCORING_RUBRIC.map((item) => (
+                        <div
+                          key={item.name}
+                          className="rounded-control border-2 border-paper/25 bg-ink p-4"
+                        >
+                          <p className="font-display text-[18px] font-bold text-sun">
+                            {item.name}
+                          </p>
+                          <p className="mt-1.5 font-sans text-[16px] leading-[1.55] text-paper">
+                            {item.detail}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </details>

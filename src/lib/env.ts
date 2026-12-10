@@ -13,6 +13,9 @@ const serverEnvSchema = z.object({
   FIRECRAWL_API_KEY: z.string().min(1, "Must be a non-empty API key"),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1, "Must be a non-empty API key"),
   NEXT_PUBLIC_APP_URL: z.string().url("Must be a valid application URL"),
+  AUTH_SECRET: z.string().min(1).optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

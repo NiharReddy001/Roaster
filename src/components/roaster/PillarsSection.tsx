@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/Card";
 import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Stamp } from "@/components/ui/Stamp";
 import { Tag } from "@/components/ui/Tag";
+import { cn } from "@/lib/cn";
 import type { NormalizedPillar } from "@/lib/roast";
 import { sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
 
@@ -72,7 +73,14 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                 {/* Right Column: Quote, Diagnosis (18px), Fix/Upgrade Block */}
                 <div className="flex min-w-0 flex-col justify-start gap-5 lg:col-span-8">
                   {showQuoteBlock ? (
-                    <div className="flex flex-col items-start gap-3 rounded-control border-2 border-ink bg-paper px-5 py-4">
+                    <div
+                      className={cn(
+                        "flex flex-col items-start gap-3 rounded-control border-2 border-ink px-5 py-4",
+                        isStrong
+                          ? "bg-paper"
+                          : "border-l-[6px] border-l-ember bg-skeleton"
+                      )}
+                    >
                       <Tag tone={isStrong ? "mint" : "ember"}>
                         {isStrong ? "STRONG" : "FLAGGED"}
                       </Tag>
@@ -87,9 +95,9 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                             “{cleanQuote}”
                           </mark>
                         ) : (
-                          <mark className="rounded-[4px] bg-ember px-1.5 py-0.5 text-ink line-through decoration-ink decoration-[3px] [box-decoration-break:clone]">
+                          <span className="line-through decoration-ember decoration-[3px]">
                             “{cleanQuote}”
-                          </mark>
+                          </span>
                         )}
                       </p>
                     </div>

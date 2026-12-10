@@ -17,7 +17,7 @@ export function Input({
       ref={ref}
       aria-invalid={error || undefined}
       className={cn(
-        "min-h-[48px] w-full rounded-control border-2 bg-card px-3.5 font-sans text-[17px] font-medium text-ink placeholder:font-normal placeholder:text-ink/55 transition-colors duration-150 focus-visible:outline-none",
+        "min-h-[48px] w-full rounded-control border-2 bg-card px-3.5 font-sans text-[17px] font-medium text-ink placeholder:font-normal placeholder:text-ink/55 transition-colors duration-150 roast-focus-ring",
         error ? "border-ember" : "border-ink",
         className
       )}

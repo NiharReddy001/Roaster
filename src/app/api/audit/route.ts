@@ -1,12 +1,18 @@
 import { google } from "@ai-sdk/google";
 import { Output, streamText } from "ai";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { z } from "zod";
+import { auth } from "@/auth";
+import { getDoneness } from "@/components/ui/doneness";
 import { db } from "@/db";
-import { audits } from "@/db/schema";
+import { audits, guestUsage, users } from "@/db/schema";
 import { buildAuditUserPrompt, CRO_SYSTEM_PROMPT } from "@/lib/ai/prompt";
 import { auditResultSchema } from "@/lib/ai/schema";
 import { env } from "@/lib/env";
+import {
+  buildGuestSetCookieHeader,
+  resolveGuestFingerprint,
+} from "@/lib/guest";
 import { auditRatelimit, getCachedAudit, setCachedAudit } from "@/lib/redis";
 import {
   scrapeLandingPage,
@@ -142,6 +148,62 @@ export async function POST(request: Request) {
     );
   }
 
+  // Quota gate: Logged-in Starter (5) vs Guest (1)
+  const session = await auth();
+  const userId = session?.user?.id ?? null;
+  const guest = userId ? null : resolveGuestFingerprint(request, clientIp);
+
+  if (userId) {
+    const [userRow] = await db
+      .select({
+        auditsUsed: users.auditsUsed,
+        maxAudits: users.maxAudits,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    if (!userRow) {
+      return Response.json(
+        {
+          code: "UNAUTHORIZED",
+          error: "UNAUTHORIZED",
+          message: "Your session is no longer valid. Please log in again.",
+        },
+        { status: 401 }
+      );
+    }
+
+    if (userRow.auditsUsed >= userRow.maxAudits) {
+      return Response.json(
+        {
+          code: "STARTER_QUOTA_EXCEEDED",
+          error: "STARTER_QUOTA_EXCEEDED",
+          message: "You've used all 5 Starter roasts.",
+        },
+        { status: 402 }
+      );
+    }
+  } else if (guest) {
+    const [guestRow] = await db
+      .select({ auditsCount: guestUsage.auditsCount })
+      .from(guestUsage)
+      .where(eq(guestUsage.fingerprintHash, guest.fingerprintHash))
+      .limit(1);
+
+    if (guestRow && guestRow.auditsCount >= 1) {
+      return Response.json(
+        {
+          code: "GUEST_QUOTA_EXCEEDED",
+          error: "GUEST_QUOTA_EXCEEDED",
+          message:
+            "You've used your 1 free guest roast. Create a free Starter account for 5 more.",
+        },
+        { status: 402 }
+      );
+    }
+  }
+
   // Page extraction with SSRF guard
   let scraped: ScrapedPage;
   try {
@@ -181,17 +243,43 @@ export async function POST(request: Request) {
       }
 
       try {
+        const verdictLabel = getDoneness(output.overallScore).label;
+
         await db.insert(audits).values({
           slug,
+          userId,
           targetUrl: rawUrl,
           normalizedUrl,
           urlHash,
           status: "completed",
           overallScore: output.overallScore,
+          verdict: verdictLabel,
           scrapedData: scraped,
           auditResult: output,
           isPreset: false,
         });
+
+        if (userId) {
+          await db
+            .update(users)
+            .set({ auditsUsed: sql`${users.auditsUsed} + 1` })
+            .where(and(eq(users.id, userId), lt(users.auditsUsed, users.maxAudits)));
+        } else if (guest) {
+          await db
+            .insert(guestUsage)
+            .values({
+              fingerprintHash: guest.fingerprintHash,
+              auditsCount: 1,
+              lastUsedAt: new Date(),
+            })
+            .onConflictDoUpdate({
+              target: guestUsage.fingerprintHash,
+              set: {
+                auditsCount: sql`${guestUsage.auditsCount} + 1`,
+                lastUsedAt: new Date(),
+              },
+            });
+        }
 
         await setCachedAudit(urlHash, {
           slug,
@@ -284,12 +372,21 @@ export async function POST(request: Request) {
     },
   });
 
+  const responseHeaders = new Headers({
+    "Content-Type": "text/plain; charset=utf-8",
+    "X-Audit-Slug": slug,
+    "Cache-Control": "no-store",
+  });
+
+  if (guest) {
+    responseHeaders.set(
+      "Set-Cookie",
+      buildGuestSetCookieHeader(guest.signedToken)
+    );
+  }
+
   return new Response(stream, {
     status: 200,
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "X-Audit-Slug": slug,
-      "Cache-Control": "no-store",
-    },
+    headers: responseHeaders,
   });
 }

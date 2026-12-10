@@ -16,9 +16,13 @@ import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Section } from "@/components/ui/Section";
 import { Stamp } from "@/components/ui/Stamp";
+import { Tag } from "@/components/ui/Tag";
+import { Toast } from "@/components/ui/Toast";
+import { notifyAccountUpdated } from "@/lib/account";
 import { cn } from "@/lib/cn";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
+import { QuotaModal, type QuotaModalReason } from "./QuotaModal";
 import { RoastLoadingView } from "./RoastLoadingView";
 import { SpecimenCard } from "./SpecimenCard";
 import { UrlAuditForm } from "./UrlAuditForm";
@@ -137,17 +141,23 @@ function getDisplayDomain(rawInput: string): string {
 
 interface RoasterWorkbenchProps {
   initialPresetSlug?: string | null;
+  initialUrl?: string | null;
+  openDemoOnMount?: boolean;
 }
 
 export function RoasterWorkbench({
   initialPresetSlug = null,
+  initialUrl = null,
+  openDemoOnMount = false,
 }: RoasterWorkbenchProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const heroFormRef = useRef<HTMLFormElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(
+    initialUrl ? initialUrl.replace(/^https?:\/\//i, "") : ""
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [submittedDomain, setSubmittedDomain] = useState("yourapp.com");
@@ -155,11 +165,14 @@ export function RoasterWorkbench({
   const [errorSource, setErrorSource] = useState<"hero" | "closing">("hero");
   const [heroInView, setHeroInView] = useState(true);
   const [heroTilt, setHeroTilt] = useState(0);
+  const [showDemoSelector, setShowDemoSelector] = useState(openDemoOnMount);
+  const [quotaModalReason, setQuotaModalReason] =
+    useState<QuotaModalReason | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
-      setUrl("");
       setIsLoading(false);
       setActiveStep(0);
       setErrorMessage(null);
@@ -173,6 +186,26 @@ export function RoasterWorkbench({
       router.replace(`/r/${encodeURIComponent(initialPresetSlug)}`);
     }
   }, [initialPresetSlug, router]);
+
+  useEffect(() => {
+    if (initialUrl) {
+      const cleaned = initialUrl.replace(/^https?:\/\//i, "");
+      const id = requestAnimationFrame(() => setUrl(cleaned));
+      return () => cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, [initialUrl]);
+
+  useEffect(() => {
+    if (openDemoOnMount) {
+      const id = requestAnimationFrame(() => {
+        setShowDemoSelector(true);
+        inputRef.current?.focus();
+      });
+      return () => cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, [openDemoOnMount]);
 
   useEffect(() => {
     const formEl = heroFormRef.current;
@@ -200,6 +233,11 @@ export function RoasterWorkbench({
       inputRef.current?.focus();
     }, 150);
   }, []);
+
+  const handleTryDemo = useCallback(() => {
+    setShowDemoSelector(true);
+    focusUrlInput();
+  }, [focusUrlInput]);
 
   const triggerError = useCallback((code: string, fallbackMessage: string) => {
     setIsLoading(false);
@@ -291,6 +329,18 @@ export function RoasterWorkbench({
         } catch {
           // Ignore invalid JSON
         }
+
+        if (response.status === 402) {
+          setIsLoading(false);
+          const code = payload.code ?? payload.error;
+          setQuotaModalReason(
+            code === "STARTER_QUOTA_EXCEEDED"
+              ? "STARTER_QUOTA_EXCEEDED"
+              : "GUEST_QUOTA_EXCEEDED"
+          );
+          return;
+        }
+
         triggerError(
           payload.error ?? payload.code ?? "INTERNAL_ERROR",
           payload.message ?? "Audit request failed."
@@ -393,6 +443,7 @@ export function RoasterWorkbench({
         return;
       }
 
+      notifyAccountUpdated();
       router.push(`/r/${streamSlug}`);
     } catch (err) {
       clearTimeout(readStepTimer);
@@ -435,6 +486,7 @@ export function RoasterWorkbench({
         mode="home"
         showHomePrimaryCta={!isLoading && !heroInView}
         onRoastClick={focusUrlInput}
+        onTryDemoClick={handleTryDemo}
       />
 
       <main className="relative z-10 flex-1 overflow-x-clip">
@@ -451,7 +503,7 @@ export function RoasterWorkbench({
               aria-label="Audit your landing page"
               onPointerMove={handleHeroPointerMove}
               onPointerLeave={handleHeroPointerLeave}
-              className="roast-dot-grid relative w-full py-8 sm:py-10 lg:pt-12 lg:pb-14"
+              className="roast-dot-grid relative w-full py-8 sm:py-10 lg:pt-12 lg:pb-16"
             >
               <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,7.5fr)_minmax(0,4.5fr)] lg:gap-10">
                 {/* Left 7.5fr: Headline, Subhead, URL Form, Instant Samples */}
@@ -464,7 +516,7 @@ export function RoasterWorkbench({
                       Find out why
                     </span>
                     <span className="block sm:whitespace-nowrap">
-                      visitors bounce in
+                      visitors bounce{"\u00A0"}in
                     </span>
                     <span className="mt-1 block sm:whitespace-nowrap">
                       <span className="relative inline-block px-3 py-0.5">
@@ -495,6 +547,38 @@ export function RoasterWorkbench({
                       errorMessage={errorSource === "hero" ? errorMessage : null}
                     />
                   </div>
+
+                  {showDemoSelector ? (
+                    <div
+                      role="region"
+                      aria-label="Try free demo selector"
+                      className="mt-4 flex flex-wrap items-center gap-2.5 rounded-control border-2 border-ink bg-sun p-3 shadow-button"
+                    >
+                      <span className="font-sans text-[15px] font-extrabold text-ink">
+                        Quick demo:
+                      </span>
+                      {SAMPLE_PILLS.map((sample) => (
+                        <Link
+                          key={sample.slug}
+                          href={`/r/${sample.slug}`}
+                          className="inline-flex min-h-[38px] items-center rounded-tag border-2 border-ink bg-card px-3 py-1 font-mono text-[13px] font-bold text-ink shadow-button roast-interactive roast-focus-ring"
+                        >
+                          {sample.label}
+                        </Link>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUrl("");
+                          setShowDemoSelector(false);
+                          inputRef.current?.focus();
+                        }}
+                        className="inline-flex min-h-[38px] cursor-pointer items-center rounded-tag border-2 border-ink bg-ember px-3 py-1 font-sans text-[14px] font-bold text-ink shadow-button roast-interactive roast-focus-ring"
+                      >
+                        Paste your own URL
+                      </button>
+                    </div>
+                  ) : null}
 
                   {/* Instant Sample Audits Strip */}
                   <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -566,8 +650,8 @@ export function RoasterWorkbench({
                 </h2>
                 <p className="mt-4 text-[18px] font-medium leading-[1.6] text-ink">
                   Every second above the fold either earns trust or leaks
-                  pipeline. We score every landing page against four unweighted
-                  fundamentals.
+                  pipeline. We score every landing page against four equally
+                  weighted fundamentals.
                 </p>
               </div>
 
@@ -587,11 +671,16 @@ export function RoasterWorkbench({
                           pillar.spanClass
                         )}
                       >
-                        <span className="font-display text-[56px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[64px]">
-                          {pillar.index}
-                        </span>
+                        <div className="flex items-start justify-between gap-4">
+                          <span className="font-display text-[56px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[64px]">
+                            {pillar.index}
+                          </span>
+                          <Tag tone="paper" className="font-mono text-[13px]">
+                            {pillar.weight}
+                          </Tag>
+                        </div>
 
-                        <h3 className="mt-5 font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[28px]">
+                        <h3 className="mt-4 self-start font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[28px]">
                           {pillar.name}
                         </h3>
 
@@ -738,6 +827,16 @@ export function RoasterWorkbench({
       </main>
 
       <Footer />
+
+      <QuotaModal
+        reason={quotaModalReason}
+        onClose={() => setQuotaModalReason(null)}
+        onResetComplete={() =>
+          setToastMessage("Starter demo quota reset to 5 roasts")
+        }
+      />
+
+      <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
     </div>
   );
 }

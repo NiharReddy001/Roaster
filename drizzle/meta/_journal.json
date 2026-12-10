@@ -8,6 +8,13 @@
       "when": 1796623643277,
       "tag": "0000_plain_sir_ram",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796909038910,
+      "tag": "0001_open_valeria_richards",
+      "breakpoints": true
     }
   ]
 }

@@ -163,9 +163,8 @@ export function RoasterWorkbench({
   const [submittedDomain, setSubmittedDomain] = useState("yourapp.com");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorSource, setErrorSource] = useState<"hero" | "closing">("hero");
-  const [heroInView, setHeroInView] = useState(true);
   const [heroTilt, setHeroTilt] = useState(0);
-  const [showDemoSelector, setShowDemoSelector] = useState(openDemoOnMount);
+  const [highlightSamples, setHighlightSamples] = useState(openDemoOnMount);
   const [quotaModalReason, setQuotaModalReason] =
     useState<QuotaModalReason | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -177,7 +176,6 @@ export function RoasterWorkbench({
       setActiveStep(0);
       setErrorMessage(null);
       setSubmittedDomain("yourapp.com");
-      setHeroInView(true);
     };
   }, []);
 
@@ -199,7 +197,7 @@ export function RoasterWorkbench({
   useEffect(() => {
     if (openDemoOnMount) {
       const id = requestAnimationFrame(() => {
-        setShowDemoSelector(true);
+        setHighlightSamples(true);
         inputRef.current?.focus();
       });
       return () => cancelAnimationFrame(id);
@@ -208,24 +206,14 @@ export function RoasterWorkbench({
   }, [openDemoOnMount]);
 
   useEffect(() => {
-    const formEl = heroFormRef.current;
-    if (!formEl || isLoading || typeof IntersectionObserver === "undefined") {
-      return;
+    if (!highlightSamples) {
+      return undefined;
     }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setHeroInView(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    observer.observe(formEl);
-    return () => observer.disconnect();
-  }, [isLoading]);
+    const timer = setTimeout(() => {
+      setHighlightSamples(false);
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [highlightSamples]);
 
   const focusUrlInput = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -235,7 +223,7 @@ export function RoasterWorkbench({
   }, []);
 
   const handleTryDemo = useCallback(() => {
-    setShowDemoSelector(true);
+    setHighlightSamples(true);
     focusUrlInput();
   }, [focusUrlInput]);
 
@@ -482,12 +470,7 @@ export function RoasterWorkbench({
 
   return (
     <div className="relative flex min-h-screen flex-col bg-paper text-ink">
-      <Navbar
-        mode="home"
-        showHomePrimaryCta={!isLoading && !heroInView}
-        onRoastClick={focusUrlInput}
-        onTryDemoClick={handleTryDemo}
-      />
+      <Navbar mode="home" onTryDemoClick={handleTryDemo} />
 
       <main className="relative z-10 flex-1 overflow-x-clip">
         {isLoading ? (
@@ -548,40 +531,15 @@ export function RoasterWorkbench({
                     />
                   </div>
 
-                  {showDemoSelector ? (
-                    <div
-                      role="region"
-                      aria-label="Try free demo selector"
-                      className="mt-4 flex flex-wrap items-center gap-2.5 rounded-control border-2 border-ink bg-sun p-3 shadow-button"
-                    >
-                      <span className="font-sans text-[15px] font-extrabold text-ink">
-                        Quick demo:
-                      </span>
-                      {SAMPLE_PILLS.map((sample) => (
-                        <Link
-                          key={sample.slug}
-                          href={`/r/${sample.slug}`}
-                          className="inline-flex min-h-[38px] items-center rounded-tag border-2 border-ink bg-card px-3 py-1 font-mono text-[13px] font-bold text-ink shadow-button roast-interactive roast-focus-ring"
-                        >
-                          {sample.label}
-                        </Link>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUrl("");
-                          setShowDemoSelector(false);
-                          inputRef.current?.focus();
-                        }}
-                        className="inline-flex min-h-[38px] cursor-pointer items-center rounded-tag border-2 border-ink bg-ember px-3 py-1 font-sans text-[14px] font-bold text-ink shadow-button roast-interactive roast-focus-ring"
-                      >
-                        Paste your own URL
-                      </button>
-                    </div>
-                  ) : null}
-
                   {/* Instant Sample Audits Strip */}
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <div
+                    className={cn(
+                      "mt-3 -mx-2 flex flex-wrap items-center gap-3 rounded-control border-2 p-2 transition-all duration-150",
+                      highlightSamples
+                        ? "border-ink bg-sun shadow-button"
+                        : "border-transparent bg-transparent"
+                    )}
+                  >
                     <span className="font-sans text-[16px] font-bold text-ink">
                       Instant samples:
                     </span>

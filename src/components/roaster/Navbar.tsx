@@ -15,15 +15,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
-import { BMC_URL, type AccountUser } from "@/lib/account";
+import { type AccountUser } from "@/lib/account";
 import { cn } from "@/lib/cn";
-import { CoffeeMark } from "./CoffeeMark";
 
 interface NavbarProps {
   mode: "home" | "report" | "auth" | "dashboard";
   slug?: string;
-  showHomePrimaryCta?: boolean;
-  onRoastClick?: () => void;
   onTryDemoClick?: () => void;
   initialUser?: AccountUser | null;
 }
@@ -300,16 +297,6 @@ export function Navbar({
                   <span>History</span>
                 </Link>
 
-                <a
-                  href={BMC_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-tag px-2 font-sans text-[15px] font-bold text-ink underline-offset-4 hover:underline roast-focus-ring"
-                >
-                  <CoffeeMark size={18} />
-                  <span>Support</span>
-                </a>
-
                 <Button
                   variant="ghost"
                   size="md"
@@ -343,16 +330,6 @@ export function Navbar({
                 >
                   Sign up
                 </Link>
-
-                <a
-                  href={BMC_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-tag px-2 font-sans text-[15px] font-bold text-ink underline-offset-4 hover:underline roast-focus-ring"
-                >
-                  <CoffeeMark size={18} />
-                  <span>Support</span>
-                </a>
               </>
             )}
           </nav>
@@ -528,21 +505,6 @@ export function Navbar({
                   </Link>
                 </div>
               )}
-
-              <a
-                href={BMC_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setMobileOpen(false)}
-                className={buttonStyles({
-                  variant: "secondary",
-                  size: "lg",
-                  className: "w-full bg-paper",
-                })}
-              >
-                <CoffeeMark size={18} />
-                <span>Support</span>
-              </a>
             </div>
           </nav>
         ) : null}

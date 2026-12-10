@@ -7,8 +7,7 @@ import { useEffect, useState } from "react";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Tag } from "@/components/ui/Tag";
-import { BMC_URL, notifyAccountUpdated } from "@/lib/account";
-import { CoffeeMark } from "./CoffeeMark";
+import { notifyAccountUpdated } from "@/lib/account";
 
 export type QuotaModalReason =
   | "GUEST_QUOTA_EXCEEDED"
@@ -113,7 +112,7 @@ export function QuotaModal({
           <p className="text-[17px] leading-[1.6] text-ink">
             {isGuest
               ? "Starter accounts are free, save your full roast history, and include 5 live page audits."
-              : "If Roaster helped sharpen your hero copy, consider supporting the project—or reset your demo quota below to keep testing."}
+              : "You can reset your 5 Starter demo roasts below to keep testing, or open your saved audit history."}
           </p>
         </div>
 
@@ -152,22 +151,8 @@ export function QuotaModal({
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <a
-              href={BMC_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonStyles({
-                variant: "primary",
-                size: "lg",
-                className: "w-full",
-              })}
-            >
-              <CoffeeMark size={20} />
-              <span>Buy me a coffee</span>
-            </a>
-
             <Button
-              variant="secondary"
+              variant="primary"
               size="lg"
               disabled={resetting}
               onClick={handleResetDemoQuota}
@@ -175,9 +160,22 @@ export function QuotaModal({
             >
               <RotateCcw aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
               <span>
-                {resetting ? "Resetting..." : "[Demo] Reset 5 roasts"}
+                {resetting ? "Resetting..." : "Reset 5 demo roasts"}
               </span>
             </Button>
+
+            <Link
+              href="/dashboard"
+              onClick={onClose}
+              className={buttonStyles({
+                variant: "secondary",
+                size: "lg",
+                className: "w-full",
+              })}
+            >
+              <span>View saved history</span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+            </Link>
           </div>
         )}
       </Card>

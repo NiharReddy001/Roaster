@@ -1,6 +1,6 @@
 import { google } from "@ai-sdk/google";
 import { Output, streamText } from "ai";
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { getDoneness } from "@/components/ui/doneness";
@@ -71,6 +71,104 @@ function mapScraperErrorStatus(code: ScraperErrorCode): number {
   }
 }
 
+/**
+ * Ensure a Redis-cached non-preset audit is recorded on the signed-in user's
+ * dashboard history without charging their Starter audit quota.
+ */
+async function ensureCachedAuditForUser(
+  cachedSlug: string,
+  urlHash: string,
+  normalizedUrl: string,
+  userId: string
+): Promise<string> {
+  try {
+    const [existingForUser] = await db
+      .select({ slug: audits.slug })
+      .from(audits)
+      .where(
+        and(
+          eq(audits.userId, userId),
+          eq(audits.urlHash, urlHash),
+          eq(audits.status, "completed")
+        )
+      )
+      .orderBy(desc(audits.createdAt))
+      .limit(1);
+
+    if (existingForUser) {
+      return existingForUser.slug;
+    }
+
+    const [cachedRow] = await db
+      .select({
+        id: audits.id,
+        slug: audits.slug,
+        userId: audits.userId,
+        isPreset: audits.isPreset,
+        targetUrl: audits.targetUrl,
+        normalizedUrl: audits.normalizedUrl,
+        urlHash: audits.urlHash,
+        overallScore: audits.overallScore,
+        verdict: audits.verdict,
+        scrapedData: audits.scrapedData,
+        auditResult: audits.auditResult,
+      })
+      .from(audits)
+      .where(and(eq(audits.slug, cachedSlug), eq(audits.status, "completed")))
+      .limit(1);
+
+    if (!cachedRow) {
+      return cachedSlug;
+    }
+
+    if (cachedRow.userId === userId) {
+      return cachedRow.slug;
+    }
+
+    const [userExists] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    if (!userExists) {
+      return cachedSlug;
+    }
+
+    if (cachedRow.userId === null && !cachedRow.isPreset) {
+      const [claimed] = await db
+        .update(audits)
+        .set({ userId })
+        .where(and(eq(audits.id, cachedRow.id), isNull(audits.userId)))
+        .returning({ slug: audits.slug });
+
+      if (claimed) {
+        return claimed.slug;
+      }
+    }
+
+    const clonedSlug = generateAuditSlug(normalizedUrl);
+    await db.insert(audits).values({
+      slug: clonedSlug,
+      userId,
+      targetUrl: cachedRow.targetUrl,
+      normalizedUrl: cachedRow.normalizedUrl,
+      urlHash: cachedRow.urlHash,
+      status: "completed",
+      overallScore: cachedRow.overallScore,
+      verdict: cachedRow.verdict,
+      scrapedData: cachedRow.scrapedData,
+      auditResult: cachedRow.auditResult,
+      isPreset: false,
+    });
+
+    return clonedSlug;
+  } catch (err) {
+    console.error("Failed to link cached audit to user:", err);
+    return cachedSlug;
+  }
+}
+
 export async function POST(request: Request) {
   let rawBody: unknown;
   try {
@@ -128,9 +226,24 @@ export async function POST(request: Request) {
     return Response.json({ cached: true, slug: preset.slug }, { status: 200 });
   }
 
+  const session = await auth();
+  const userId = session?.user?.id ?? null;
+
   if (!forceRefresh) {
     const cached = await getCachedAudit(urlHash);
     if (cached) {
+      if (userId) {
+        const linkedSlug = await ensureCachedAuditForUser(
+          cached.slug,
+          urlHash,
+          normalizedUrl,
+          userId
+        );
+        return Response.json(
+          { cached: true, slug: linkedSlug },
+          { status: 200 }
+        );
+      }
       return Response.json({ cached: true, slug: cached.slug }, { status: 200 });
     }
   }
@@ -149,8 +262,6 @@ export async function POST(request: Request) {
   }
 
   // Quota gate: Logged-in Starter (5) vs Guest (1)
-  const session = await auth();
-  const userId = session?.user?.id ?? null;
   const guest = userId ? null : resolveGuestFingerprint(request, clientIp);
 
   if (userId) {

@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { BMC_URL } from "@/lib/account";
-import { CoffeeMark } from "./CoffeeMark";
 import { BrandMark } from "./Navbar";
 
 export function Footer() {
@@ -69,15 +67,6 @@ export function Footer() {
             >
               Sign up
             </Link>
-            <a
-              href={BMC_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-tag border-2 border-paper/30 bg-ink px-3 py-1 text-sun underline decoration-2 underline-offset-4 transition-colors duration-150 hover:border-sun roast-focus-ring"
-            >
-              <CoffeeMark size={18} />
-              <span>Buy me a coffee</span>
-            </a>
           </nav>
         </div>
 

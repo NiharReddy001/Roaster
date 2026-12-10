@@ -1,67 +1,44 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
-import { getBand, type BandKey } from "@/lib/roast";
+import { getDoneness } from "./doneness";
 
 interface ScoreBarProps {
   score: number;
-  height?: 4 | 6 | 8;
-  delayMs?: number;
+  height?: 8 | 12 | 16;
+  trackBg?: "card" | "paper";
   className?: string;
 }
 
-const FILL_CLASSES: Record<BandKey, string> = {
-  critical: "bg-[#E5484D]",
-  "needs-work": "bg-[#F59E0B]",
-  strong: "bg-[#15B77E]",
-};
-
 export function ScoreBar({
   score,
-  height = 6,
-  delayMs = 0,
+  height = 12,
+  trackBg = "card",
   className,
 }: ScoreBarProps) {
-  const clamped = Math.max(0, Math.min(100, score));
-  const band = getBand(clamped);
-  const [scale, setScale] = useState(0);
-
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReduced) {
-      const id = requestAnimationFrame(() => setScale(clamped / 100));
-      return () => cancelAnimationFrame(id);
-    }
-
-    const timer = setTimeout(() => {
-      setScale(clamped / 100);
-    }, delayMs);
-
-    return () => clearTimeout(timer);
-  }, [clamped, delayMs]);
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  const doneness = getDoneness(clamped);
 
   return (
     <div
       role="meter"
-      aria-label={`Score ${clamped} out of 100, ${band.label}`}
+      data-anim="pillar-bar"
+      aria-label={`Score ${clamped} out of 100, ${doneness.label}`}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={clamped}
       className={cn(
-        "w-full overflow-hidden rounded-full bg-[#F0F4F8]",
-        height === 8 ? "h-2" : height === 6 ? "h-1.5" : "h-1",
+        "w-full overflow-hidden rounded-tag border-2 border-ink",
+        trackBg === "paper" ? "bg-paper" : "bg-card",
+        height === 16 ? "h-4" : height === 12 ? "h-3" : "h-2.5",
         className
       )}
     >
       <div
-        style={{ transform: `scaleX(${scale})` }}
+        style={{ width: `${clamped}%` }}
         className={cn(
-          "h-full w-full origin-left rounded-full transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
-          FILL_CLASSES[band.key]
+          "h-full border-r-2 border-ink transition-[width] duration-150 motion-reduce:transition-none",
+          clamped === 100 && "border-r-0",
+          clamped === 0 && "border-r-0",
+          doneness.barFillClass
         )}
       />
     </div>

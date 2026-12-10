@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "sun" | "ink" | "ghost";
 export type ButtonSize = "md" | "lg";
 
 interface ButtonStyleOptions {
@@ -12,16 +12,18 @@ interface ButtonStyleOptions {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#635BFF] text-white border border-transparent shadow-[0_1px_2px_rgba(10,37,64,0.12)] hover:bg-[#5248E5] active:scale-[0.98]",
+    "bg-ember text-ink border-2 border-ink shadow-button roast-interactive hover:bg-ember",
   secondary:
-    "bg-white border border-[#E3E8EE] text-[#0A2540] shadow-[0_1px_2px_rgba(50,50,93,0.06)] hover:border-[#CBD5E1] hover:bg-[#F7FAFC] active:scale-[0.98]",
+    "bg-card text-ink border-2 border-ink shadow-button roast-interactive hover:bg-sun",
+  sun: "bg-sun text-ink border-2 border-ink shadow-button roast-interactive",
+  ink: "bg-ink text-paper border-2 border-ink shadow-button roast-interactive",
   ghost:
-    "bg-transparent text-[#425466] hover:bg-[#F0F4F8] hover:text-[#0A2540] active:scale-[0.98]",
+    "bg-transparent text-ink border-2 border-transparent transition-[background-color,border-color,color] duration-150 hover:bg-sun hover:border-ink",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  md: "h-10 px-4 rounded-lg text-[14px] font-semibold",
-  lg: "h-11 px-5 rounded-lg text-[15px] font-semibold",
+  md: "min-h-[48px] sm:min-h-[44px] px-4 rounded-control text-[16px] font-bold",
+  lg: "min-h-[48px] px-5 rounded-control text-[17px] font-bold",
 };
 
 export function buttonStyles({
@@ -30,7 +32,7 @@ export function buttonStyles({
   className,
 }: ButtonStyleOptions = {}): string {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-sans transition-[background-color,color,border-color,transform,box-shadow,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-[#635BFF] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-sans tracking-[-0.01em] roast-focus-ring disabled:pointer-events-none disabled:opacity-50",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     className

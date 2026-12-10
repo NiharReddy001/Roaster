@@ -1,11 +1,11 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
-import { BandBadge } from "@/components/ui/BandBadge";
-import { NumberTicker } from "@/components/ui/number-ticker";
+import { Card } from "@/components/ui/Card";
+import { Stamp } from "@/components/ui/Stamp";
+import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/lib/cn";
 
 type SpecimenMode = "before" | "after";
@@ -15,30 +15,38 @@ export function SpecimenCard() {
   const score = mode === "before" ? 68 : 91;
 
   return (
-    <div className="relative p-2 sm:p-4">
-      {/* Subtle dot-matrix canvas behind the floating specimen card */}
+    <div className="relative py-4 sm:px-4">
+      {/* Flat decorative shapes behind the hero card */}
       <div
         aria-hidden="true"
-        className="stripe-dot-backdrop pointer-events-none absolute inset-0 rounded-2xl [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_85%)]"
+        className="pointer-events-none absolute -top-4 -right-2 h-28 w-28 rounded-full border-2 border-ink bg-sun sm:h-36 sm:w-36"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-3 -left-2 h-20 w-40 rounded-b-full border-2 border-ink bg-ember sm:h-24 sm:w-48"
       />
 
-      <div className="stripe-surface-floating relative overflow-hidden">
-        {/* Browser Chrome + Interactive Before/After Pill Toggle */}
-        <div className="flex h-11 items-center justify-between gap-2 border-b border-[#E3E8EE] bg-[#F8FAFC] px-4">
-          <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
+      <Card
+        surface="card"
+        data-anim="hero-card"
+        className="relative overflow-hidden lg:-rotate-2"
+      >
+        {/* Header Bar with Three Dots (ink, ember, sun) + Before/After Segmented Toggle */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-4 py-3">
+          <div className="flex shrink-0 items-center gap-2" aria-hidden="true">
+            <span className="h-3.5 w-3.5 rounded-full border-2 border-ink bg-ink" />
+            <span className="h-3.5 w-3.5 rounded-full border-2 border-ink bg-ember" />
+            <span className="h-3.5 w-3.5 rounded-full border-2 border-ink bg-sun" />
           </div>
 
-          <span className="truncate rounded-full border border-[#E3E8EE] bg-white px-2.5 py-0.5 font-mono text-[11.5px] text-[#697386]">
+          <span className="rounded-tag border-2 border-ink bg-card px-2.5 py-0.5 font-mono text-[13px] font-bold text-ink">
             cal.com
           </span>
 
           <div
             role="tablist"
             aria-label="Specimen comparison mode"
-            className="flex items-center gap-0.5 rounded-lg border border-[#E3E8EE] bg-[#F0F4F8] p-0.5"
+            className="flex items-center gap-1 rounded-control border-2 border-ink bg-card p-1"
           >
             {(["before", "after"] as const).map((tab) => {
               const active = mode === tab;
@@ -50,122 +58,113 @@ export function SpecimenCard() {
                   aria-selected={active}
                   onClick={() => setMode(tab)}
                   className={cn(
-                    "relative cursor-pointer rounded-md px-2.5 py-1 text-[11.5px] font-semibold capitalize transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#635BFF]",
-                    active ? "text-[#0A2540]" : "text-[#697386] hover:text-[#0A2540]"
+                    "min-h-[36px] cursor-pointer rounded-tag px-3 font-sans text-[14px] font-bold capitalize transition-colors duration-150 roast-focus-ring",
+                    active
+                      ? "bg-ink text-paper"
+                      : "bg-transparent text-ink hover:bg-sun"
                   )}
                 >
-                  {active ? (
-                    <motion.span
-                      layoutId="specimen-mode-pill"
-                      transition={{ type: "spring", stiffness: 450, damping: 34 }}
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(50,50,93,0.08)]"
-                    />
-                  ) : null}
-                  <span className="relative z-10">{tab}</span>
+                  {tab}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Score Header Strip */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#F0F4F8] px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#697386]">
-              {mode === "before" ? "Live score" : "Projected score"}
+        {/* Score + Stamp Strip */}
+        <div className="flex items-center justify-between gap-4 border-b-2 border-ink bg-card px-5 py-4">
+          <div className="flex items-baseline gap-2">
+            <span
+              data-anim="score-number"
+              className="font-display text-[64px] font-extrabold leading-none tracking-[-0.04em] text-ink tabular-nums"
+            >
+              {score}
             </span>
-            <span className="font-mono text-[15px] font-semibold tabular-nums text-[#0A2540]">
-              <NumberTicker value={score} />
-              <span className="text-[#697386]">/100</span>
+            <span className="font-mono text-[16px] font-bold text-ink">
+              /100
             </span>
           </div>
-          <BandBadge score={score} />
+
+          <Stamp
+            score={score}
+            variant="outline"
+            rotate="6deg"
+            size="md"
+            withAnimHook
+          />
         </div>
 
-        {/* Crossfade Body */}
-        <div className="min-h-[218px] p-5 sm:p-6">
-          <AnimatePresence mode="wait" initial={false}>
-            {mode === "before" ? (
-              <motion.div
-                key="specimen-before"
-                initial={{ opacity: 0, transform: "translateY(6px)" }}
-                animate={{ opacity: 1, transform: "translateY(0px)" }}
-                exit={{ opacity: 0, transform: "translateY(-4px)" }}
-                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                className="space-y-4"
-              >
-                <div>
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#697386]">
-                    EXTRACTED HERO
-                  </p>
-                  <h3 className="mt-2 text-[20px] font-bold leading-[1.25] tracking-[-0.02em] text-[#0A2540]">
-                    “Scheduling infrastructure for everyone.”
-                  </h3>
-                  <p className="mt-2 text-[14px] leading-[1.6] text-[#425466]">
-                    Meet Cal.com, the event-juggling scheduler for teams, developers,
-                    and enterprises.
-                  </p>
-                </div>
+        {/* Before / After Body */}
+        <div className="min-h-[240px] p-5 sm:p-6">
+          {mode === "before" ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Tag tone="ember">BEFORE</Tag>
+                <span className="font-sans text-[14px] font-bold uppercase tracking-[0.04em] text-ink">
+                  Extracted hero
+                </span>
+              </div>
 
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <span className="inline-flex items-center rounded-md border border-[#F59E0B]/30 bg-[#FEF6E7] px-2.5 py-1 text-[12px] font-medium text-[#92400E]">
-                    Weak: Audience unclear
-                  </span>
-                  <span className="inline-flex items-center rounded-md border border-[#E5484D]/25 bg-[#FEECEC] px-2.5 py-1 text-[12px] font-medium text-[#B42318]">
-                    Generic CTA: “Get started”
-                  </span>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="specimen-after"
-                initial={{ opacity: 0, transform: "translateY(6px)" }}
-                animate={{ opacity: 1, transform: "translateY(0px)" }}
-                exit={{ opacity: 0, transform: "translateY(-4px)" }}
-                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                className="space-y-4"
-              >
-                <div>
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#635BFF]">
-                    PROPOSED DEVELOPER-DIRECT REWRITE
-                  </p>
-                  <h3 className="mt-2 text-[20px] font-bold leading-[1.25] tracking-[-0.02em] text-[#0A2540]">
-                    Open-source scheduling API you can embed or self-host
-                  </h3>
-                  <p className="mt-2 text-[14px] leading-[1.6] text-[#425466]">
-                    Sync Google Calendar, Outlook, Zoom, and Stripe payments with full
-                    API control—free for individuals.
-                  </p>
-                </div>
+              <h3 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[26px]">
+                “Scheduling infrastructure for everyone.”
+              </h3>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <span className="inline-flex h-9 items-center rounded-lg bg-[#635BFF] px-3.5 text-[13px] font-semibold text-white shadow-[0_1px_2px_rgba(10,37,64,0.12)]">
-                    Claim your free link
-                  </span>
-                  <span className="inline-flex h-9 items-center rounded-lg border border-[#E3E8EE] bg-white px-3.5 text-[13px] font-medium text-[#0A2540]">
-                    Book a demo
-                  </span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              <p className="text-[16px] leading-[1.6] text-ink">
+                Meet Cal.com, the event-juggling scheduler for teams,
+                developers, and enterprises.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <span className="inline-flex min-h-[40px] items-center rounded-control border-2 border-ink bg-ember px-3.5 py-1.5 font-sans text-[16px] font-bold text-ink line-through decoration-ink decoration-[3px]">
+                  Get started
+                </span>
+                <Tag tone="sun">Weak: Audience unclear</Tag>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Tag tone="mint">AFTER</Tag>
+                <span className="font-sans text-[14px] font-bold uppercase tracking-[0.04em] text-ink">
+                  Developer-direct rewrite
+                </span>
+              </div>
+
+              <h3 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[26px]">
+                Open-source scheduling API you can embed or self-host
+              </h3>
+
+              <p className="text-[16px] leading-[1.6] text-ink">
+                Sync Google Calendar, Outlook, Zoom, and Stripe payments with
+                full API control—free for individuals.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <span className="inline-flex min-h-[40px] items-center rounded-control border-2 border-ink bg-mint px-3.5 py-1.5 font-sans text-[16px] font-bold text-ink">
+                  Claim your free link
+                </span>
+                <span className="inline-flex min-h-[40px] items-center rounded-control border-2 border-ink bg-paper px-3.5 py-1.5 font-sans text-[16px] font-bold text-ink">
+                  Book a demo
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer Link */}
-        <div className="flex items-center justify-between border-t border-[#E3E8EE] bg-[#F8FAFC] px-5 py-3">
-          <span className="text-[12.5px] text-[#697386]">
-            4 pillars scored · 3 rewrites
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink bg-paper px-5 py-3.5">
+          <span className="font-mono text-[13px] font-semibold text-ink">
+            4 pillars · 3 rewrites
           </span>
           <Link
             href="/r/cal-com-preset"
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#635BFF] transition-colors duration-150 hover:text-[#5248E5] focus-visible:outline-2 focus-visible:outline-[#635BFF] focus-visible:outline-offset-2"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-tag px-1 font-sans text-[16px] font-bold text-ink underline decoration-2 underline-offset-4 transition-colors duration-150 hover:text-ember roast-focus-ring"
           >
-            <span>Inspect full Cal.com report</span>
-            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>Inspect Cal.com report</span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
           </Link>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

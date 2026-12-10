@@ -3,17 +3,18 @@ import { ArrowUpRight, ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { CopyReportLinkButton } from "@/components/roaster/CopyReportLinkButton";
 import { Footer } from "@/components/roaster/Footer";
 import { Navbar } from "@/components/roaster/Navbar";
 import { PillarsSection } from "@/components/roaster/PillarsSection";
 import { RewritesSection } from "@/components/roaster/RewritesSection";
-import { BandBadge } from "@/components/ui/BandBadge";
+import { Card } from "@/components/ui/Card";
+import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
-import { ScoreRing } from "@/components/ui/ScoreRing";
-import { StripeGuideRails } from "@/components/ui/StripeGuideRails";
+import { Stamp } from "@/components/ui/Stamp";
+import { Tag } from "@/components/ui/Tag";
 import { db } from "@/db";
 import { audits } from "@/db/schema";
+import { cn } from "@/lib/cn";
 import { normalizeAuditForView } from "@/lib/roast";
 import ReportLoading from "./loading";
 
@@ -124,6 +125,7 @@ async function ReportContent({ params }: ReportPageProps) {
 
   const report = normalizeAuditForView(audit.auditResult);
   const score = audit.overallScore ?? report.overallScore;
+  const doneness = getDoneness(score);
   const domain = getDomainLabel(audit.normalizedUrl);
   const scrapedData = audit.scrapedData;
 
@@ -136,115 +138,154 @@ async function ReportContent({ params }: ReportPageProps) {
   const navCount = scrapedData?.navLinks.length ?? 0;
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#F6F9FC]">
-      <StripeGuideRails />
+    <div className="relative flex min-h-screen flex-col bg-paper text-ink">
       <Navbar mode="report" slug={audit.slug} />
 
-      <main className="relative z-10 mx-auto grid w-full max-w-[1120px] flex-1 grid-cols-1 items-start gap-8 px-6 py-10 lg:grid-cols-12">
-        {/* Left Sticky Rail */}
-        <aside className="lg:sticky lg:top-24 lg:col-span-4">
-          <div className="stripe-surface p-6">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
+      <main className="relative z-10 flex-1">
+        {/* Full-Width Score Hero Band Coloured by Doneness */}
+        <section
+          aria-label="Overall Score and Executive Verdict"
+          className={cn("w-full border-b-2 border-ink py-12 lg:py-16", doneness.bandClass)}
+        >
+          <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+            {/* Meta Bar: Mono Domain Link, Date, Sample Tag */}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <a
                   href={audit.normalizedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex max-w-full items-center gap-1.5 text-[16px] font-semibold tracking-[-0.015em] text-[#0A2540] transition-colors duration-150 hover:text-[#635BFF] focus-visible:outline-2 focus-visible:outline-[#635BFF] focus-visible:outline-offset-2 [overflow-wrap:anywhere]"
+                  className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-tag border-2 border-ink bg-card px-3.5 py-1.5 font-mono text-[15px] font-bold text-ink shadow-button roast-interactive roast-focus-ring [overflow-wrap:anywhere]"
                 >
                   <span className="truncate">{domain}</span>
                   <ArrowUpRight
                     aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-[#697386]"
+                    className="h-4 w-4 shrink-0 stroke-[2.5]"
                   />
                 </a>
-                <p className="mt-1 font-mono text-[12px] text-[#697386]">
-                  {formatReadableDate(audit.createdAt)}
-                </p>
+
+                {audit.isPreset ? <Tag tone="card">Sample</Tag> : null}
               </div>
 
-              {audit.isPreset ? (
-                <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-[#635BFF]/20 bg-[#635BFF]/[0.08] px-2.5 text-[11.5px] font-medium text-[#5248E5]">
-                  Sample
-                </span>
-              ) : null}
+              <span
+                className={cn(
+                  "rounded-tag border-2 px-3 py-1 font-mono text-[14px] font-bold",
+                  doneness.key === "burnt"
+                    ? "border-paper/40 bg-ink text-paper"
+                    : "border-ink bg-card text-ink"
+                )}
+              >
+                {formatReadableDate(audit.createdAt)}
+              </span>
             </div>
 
-            <div className="mt-6 flex flex-col items-center border-y border-[#F0F4F8] py-6">
-              <ScoreRing score={score} size={120} strokeWidth={8} />
-              <BandBadge score={score} className="mt-3.5" />
-            </div>
+            {/* Giant Score + Rotated Stamp + Executive Verdict + Highest-Leverage Fix */}
+            <div className="mt-10 grid grid-cols-1 items-end gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <div className="flex flex-wrap items-end gap-4">
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      data-anim="score-number"
+                      className="font-display text-[clamp(140px,22vw,280px)] font-extrabold leading-[0.84] tracking-[-0.05em] tabular-nums"
+                    >
+                      {score}
+                    </span>
+                    <span className="font-mono text-[22px] font-bold sm:text-[28px]">
+                      /100
+                    </span>
+                  </div>
+                </div>
 
-            <div className="mt-5 space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#697386]">
-                Pillar summary
-              </p>
-              <div className="space-y-1">
-                {sortedPillars.map((pillar) => (
-                  <a
-                    key={pillar.key}
-                    href={`#pillar-${pillar.key}`}
-                    className="group flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-[#F6F9FC] focus-visible:outline-2 focus-visible:outline-[#635BFF]"
+                <div className="mt-6">
+                  <Stamp
+                    score={score}
+                    variant="outline"
+                    rotate="-4deg"
+                    size="lg"
+                    withAnimHook
+                  />
+                </div>
+              </div>
+
+              <div className="min-w-0 space-y-6 lg:col-span-7">
+                <h1 className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.025em] sm:text-[36px] [overflow-wrap:anywhere]">
+                  {report.verdict}
+                </h1>
+
+                {priorityPillar ? (
+                  <div
+                    className={cn(
+                      "rounded-card border-2 bg-ink p-5 text-sun sm:p-6",
+                      doneness.key === "burnt"
+                        ? "border-sun shadow-[6px_6px_0_0_var(--color-sun)]"
+                        : "border-ink shadow-card"
+                    )}
                   >
-                    <span className="truncate text-[13px] font-medium text-[#425466] group-hover:text-[#0A2540]">
-                      {pillar.name}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2.5">
-                      <ScoreBar
-                        score={pillar.score}
-                        height={4}
-                        className="w-14"
-                      />
-                      <span className="w-7 text-right font-mono text-[12px] font-medium tabular-nums text-[#0A2540]">
-                        {pillar.score}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-sans text-[14px] font-extrabold uppercase tracking-[0.05em] text-sun">
+                        Highest-leverage fix · {priorityPillar.name}
+                      </p>
+                      <span className="font-mono text-[15px] font-bold tabular-nums text-paper">
+                        {priorityPillar.score}/100
                       </span>
-                    </span>
-                  </a>
-                ))}
+                    </div>
+                    <p className="mt-2.5 text-[18px] font-medium leading-[1.55] text-paper [overflow-wrap:anywhere]">
+                      {priorityPillar.fix ?? priorityPillar.explanation}
+                    </p>
+                  </div>
+                ) : null}
               </div>
-            </div>
-
-            <div className="mt-5 border-t border-[#F0F4F8] pt-5">
-              <CopyReportLinkButton slug={audit.slug} />
             </div>
           </div>
-        </aside>
+        </section>
 
-        {/* Right Report Column */}
-        <div className="min-w-0 space-y-6 lg:col-span-8">
-          {/* Executive Verdict Card */}
-          <section
-            id="verdict"
-            aria-label="Executive Verdict"
-            className="stripe-surface scroll-mt-24 border-t-2 border-t-[#635BFF] p-7"
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#635BFF]">
-              EXECUTIVE VERDICT
-            </p>
+        {/* Main Report Flow */}
+        <div className="mx-auto max-w-[1200px] space-y-16 px-4 py-12 sm:px-6 lg:space-y-24 lg:py-16">
+          {/* Pillar Summary: Shown ONCE as 4 Tiles Directly Under the Hero */}
+          <section aria-label="Pillar Summary">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {sortedPillars.map((pillar) => (
+                <a
+                  key={pillar.key}
+                  href={`#pillar-${pillar.key}`}
+                  className="block rounded-card roast-focus-ring"
+                >
+                  <Card
+                    surface="card"
+                    interactive
+                    className="flex h-full flex-col justify-between gap-4 p-5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-display text-[20px] font-extrabold leading-[1.15] text-ink">
+                        {pillar.name}
+                      </span>
+                      <Stamp score={pillar.score} size="sm" />
+                    </div>
 
-            <h1 className="mt-2.5 text-[19px] font-semibold leading-[1.45] tracking-[-0.02em] text-[#0A2540] sm:text-[21px] [overflow-wrap:anywhere]">
-              {report.verdict}
-            </h1>
-
-            {priorityPillar ? (
-              <div className="mt-5 rounded-lg border border-[#E3E8EE] bg-[#F6F9FC] p-4">
-                <p className="text-[13px] font-semibold text-[#0A2540]">
-                  Highest-leverage fix: {priorityPillar.name} —{" "}
-                  <span className="font-mono tabular-nums">
-                    {priorityPillar.score}/100
-                  </span>
-                </p>
-                <p className="mt-1 text-[13.5px] leading-[1.55] text-[#425466] [overflow-wrap:anywhere]">
-                  {priorityPillar.fix ?? priorityPillar.explanation}
-                </p>
-              </div>
-            ) : null}
+                    <div className="space-y-2.5">
+                      <div className="flex items-baseline gap-1.5">
+                        <span
+                          data-anim="score-number"
+                          className="font-display text-[40px] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums"
+                        >
+                          {pillar.score}
+                        </span>
+                        <span className="font-mono text-[14px] font-bold text-ink">
+                          /100
+                        </span>
+                      </div>
+                      <ScoreBar score={pillar.score} height={12} trackBg="paper" />
+                    </div>
+                  </Card>
+                </a>
+              ))}
+            </div>
           </section>
 
-          {/* 4-Pillar Diagnostic Cards */}
+          {/* Conversion Breakdown: One Pillar Per Full-Width Row */}
           <PillarsSection pillars={report.pillars} />
 
-          {/* Hero Copy Rewrites Card */}
+          {/* Hero Copy Rewrites: Segmented Tabs + Side-by-Side Before & After */}
           <RewritesSection
             rewrites={report.rewrites}
             domain={domain}
@@ -253,44 +294,52 @@ async function ReportContent({ params }: ReportPageProps) {
             detectedCtas={scrapedData?.ctas ?? []}
           />
 
-          {/* Extracted Page Data & Methodology */}
+          {/* Extracted Page Data & Methodology Terminal Accordion */}
           {scrapedData ? (
             <section
               id="data"
               aria-label="Extracted Page Data and Methodology"
               className="scroll-mt-24"
             >
-              <details className="stripe-surface group overflow-hidden">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 select-none transition-colors duration-150 hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-[#635BFF] [&::-webkit-details-marker]:hidden">
-                  <span className="text-[15px] font-semibold text-[#0A2540]">
-                    Inspect extracted data &amp; methodology
-                  </span>
-                  <span className="flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-[#697386]">
+              <details className="group overflow-hidden rounded-card border-2 border-ink bg-ink text-paper shadow-card">
+                <summary className="flex min-h-[64px] cursor-pointer list-none flex-wrap items-center justify-between gap-4 px-6 py-4 select-none transition-colors duration-150 hover:bg-ink roast-focus-ring [&::-webkit-details-marker]:hidden">
+                  <div className="flex items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+                      <span className="h-3 w-3 rounded-full bg-ember" />
+                      <span className="h-3 w-3 rounded-full bg-sun" />
+                      <span className="h-3 w-3 rounded-full bg-mint" />
+                    </div>
+                    <span className="font-display text-[20px] font-extrabold text-paper sm:text-[22px]">
+                      Inspect extracted data &amp; methodology
+                    </span>
+                  </div>
+
+                  <span className="flex shrink-0 items-center gap-3 font-mono text-[14px] font-bold text-sun">
                     <span>
                       {ctasCount} CTAs · {navCount} nav links
                     </span>
                     <ChevronDown
                       aria-hidden="true"
-                      className="h-4 w-4 transition-transform duration-150 group-open:rotate-180"
+                      className="h-5 w-5 transition-transform duration-150 group-open:rotate-180"
                     />
                   </span>
                 </summary>
 
-                <div className="space-y-6 border-t border-[#E3E8EE] p-6">
+                <div className="space-y-8 border-t-2 border-paper/25 p-6 sm:p-8">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#697386]">
-                      Scoring Rubric
+                    <p className="font-mono text-[14px] font-bold uppercase tracking-[0.06em] text-sun">
+                      {"// SCORING RUBRIC"}
                     </p>
-                    <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                       {SCORING_RUBRIC.map((item) => (
                         <div
                           key={item.name}
-                          className="rounded-lg border border-[#E3E8EE] bg-[#F6F9FC] p-3.5"
+                          className="rounded-control border-2 border-paper/25 bg-ink p-4"
                         >
-                          <p className="text-[13.5px] font-semibold text-[#0A2540]">
+                          <p className="font-display text-[18px] font-bold text-sun">
                             {item.name}
                           </p>
-                          <p className="mt-1 text-[13px] leading-[1.55] text-[#425466]">
+                          <p className="mt-1.5 font-sans text-[16px] leading-[1.55] text-paper">
                             {item.detail}
                           </p>
                         </div>
@@ -299,57 +348,45 @@ async function ReportContent({ params }: ReportPageProps) {
                   </div>
 
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#697386]">
-                      Extracted Page Fields
+                    <p className="font-mono text-[14px] font-bold uppercase tracking-[0.06em] text-sun">
+                      {"// EXTRACTED PAGE FIELDS"}
                     </p>
-                    <dl className="mt-3 divide-y divide-[#E3E8EE] border-y border-[#E3E8EE] text-[13.5px]">
-                      <div className="grid grid-cols-1 gap-1.5 py-2.5 sm:grid-cols-[140px_1fr] sm:gap-4">
-                        <dt className="font-mono text-[12.5px] text-[#697386]">
-                          Final URL
-                        </dt>
-                        <dd className="font-mono text-[12.5px] text-[#0A2540] [overflow-wrap:anywhere]">
+                    <dl className="mt-4 divide-y-2 divide-paper/20 border-y-2 border-paper/20 font-mono text-[14px]">
+                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                        <dt className="font-bold text-sun">Final URL</dt>
+                        <dd className="text-paper [overflow-wrap:anywhere]">
                           {scrapedData.finalUrl}
                         </dd>
                       </div>
-                      <div className="grid grid-cols-1 gap-1.5 py-2.5 sm:grid-cols-[140px_1fr] sm:gap-4">
-                        <dt className="font-mono text-[12.5px] text-[#697386]">
-                          Title
-                        </dt>
-                        <dd className="text-[#0A2540] [overflow-wrap:anywhere]">
+                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                        <dt className="font-bold text-sun">Title</dt>
+                        <dd className="text-paper [overflow-wrap:anywhere]">
                           {scrapedData.title || "None"}
                         </dd>
                       </div>
-                      <div className="grid grid-cols-1 gap-1.5 py-2.5 sm:grid-cols-[140px_1fr] sm:gap-4">
-                        <dt className="font-mono text-[12.5px] text-[#697386]">
-                          H1
-                        </dt>
-                        <dd className="text-[#0A2540] [overflow-wrap:anywhere]">
+                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                        <dt className="font-bold text-sun">H1</dt>
+                        <dd className="text-paper [overflow-wrap:anywhere]">
                           {scrapedData.h1 ?? "None detected"}
                         </dd>
                       </div>
-                      <div className="grid grid-cols-1 gap-1.5 py-2.5 sm:grid-cols-[140px_1fr] sm:gap-4">
-                        <dt className="font-mono text-[12.5px] text-[#697386]">
-                          Meta Description
-                        </dt>
-                        <dd className="text-[#425466] [overflow-wrap:anywhere]">
+                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                        <dt className="font-bold text-sun">Meta Description</dt>
+                        <dd className="text-paper [overflow-wrap:anywhere]">
                           {scrapedData.metaDescription ?? "None detected"}
                         </dd>
                       </div>
-                      <div className="grid grid-cols-1 gap-1.5 py-2.5 sm:grid-cols-[140px_1fr] sm:gap-4">
-                        <dt className="font-mono text-[12.5px] text-[#697386]">
-                          CTAs
-                        </dt>
-                        <dd className="font-mono text-[12.5px] text-[#0A2540] [overflow-wrap:anywhere]">
+                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                        <dt className="font-bold text-sun">CTAs</dt>
+                        <dd className="text-paper [overflow-wrap:anywhere]">
                           {scrapedData.ctas.length > 0
                             ? scrapedData.ctas.join(" · ")
                             : "None detected"}
                         </dd>
                       </div>
-                      <div className="grid grid-cols-1 gap-1.5 py-2.5 sm:grid-cols-[140px_1fr] sm:gap-4">
-                        <dt className="font-mono text-[12.5px] text-[#697386]">
-                          Nav Links
-                        </dt>
-                        <dd className="font-mono text-[12.5px] text-[#425466] [overflow-wrap:anywhere]">
+                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                        <dt className="font-bold text-sun">Nav Links</dt>
+                        <dd className="text-paper [overflow-wrap:anywhere]">
                           {scrapedData.navLinks.length > 0
                             ? scrapedData.navLinks.join(" · ")
                             : "None detected"}

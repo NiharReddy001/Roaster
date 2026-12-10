@@ -14,7 +14,7 @@ export default function HomePage({ searchParams }: HomePageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F6F9FC]" aria-busy="true" />
+        <div className="min-h-screen bg-paper" aria-busy="true" />
       }
     >
       <WorkbenchLoader searchParams={searchParams} />

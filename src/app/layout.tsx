@@ -1,20 +1,32 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  Instrument_Sans,
+  JetBrains_Mono,
+} from "next/font/google";
 import { Suspense } from "react";
-import { MotionProvider } from "@/components/ui/MotionProvider";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const bricolageGrotesque = Bricolage_Grotesque({
+  weight: ["700", "800"],
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+  display: "swap",
+});
+
+const instrumentSans = Instrument_Sans({
   weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
-  variable: "--font-plus-jakarta",
+  variable: "--font-instrument",
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
-  weight: ["400", "500"],
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -27,15 +39,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${bricolageGrotesque.variable} ${instrumentSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F6F9FC] text-[#425466] font-sans selection:bg-[#635BFF]/15 selection:text-[#0A2540]">
-        <MotionProvider>
-          <Suspense fallback={null}>
-            <ScrollToTop />
-          </Suspense>
-          {children}
-        </MotionProvider>
+      <body className="min-h-full flex flex-col bg-paper text-ink font-sans selection:bg-sun selection:text-ink">
+        <Suspense fallback={null}>
+          <ScrollToTop />
+        </Suspense>
+        {children}
       </body>
     </html>
   );

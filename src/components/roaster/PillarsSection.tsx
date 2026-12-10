@@ -1,56 +1,12 @@
-"use client";
-
-import { motion } from "motion/react";
-import { BandBadge } from "@/components/ui/BandBadge";
+import { Card } from "@/components/ui/Card";
 import { ScoreBar } from "@/components/ui/ScoreBar";
-import { cn } from "@/lib/cn";
-import { getBand, type BandKey, type NormalizedPillar } from "@/lib/roast";
+import { Stamp } from "@/components/ui/Stamp";
+import { Tag } from "@/components/ui/Tag";
+import type { NormalizedPillar } from "@/lib/roast";
 
 interface PillarsSectionProps {
   pillars: NormalizedPillar[];
 }
-
-const QUOTE_ACCENT: Record<
-  BandKey,
-  { border: string; labelColor: string }
-> = {
-  critical: {
-    border: "border-l-[#E5484D]",
-    labelColor: "text-[#B42318]",
-  },
-  "needs-work": {
-    border: "border-l-[#F59E0B]",
-    labelColor: "text-[#92400E]",
-  },
-  strong: {
-    border: "border-l-[#15B77E]",
-    labelColor: "text-[#0B6B46]",
-  },
-};
-
-const CONTAINER_VARIANTS = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.05,
-    },
-  },
-};
-
-const CARD_VARIANTS = {
-  hidden: {
-    opacity: 0,
-    transform: "translateY(8px)",
-  },
-  visible: {
-    opacity: 1,
-    transform: "translateY(0px)",
-    transition: {
-      duration: 0.24,
-      ease: [0.23, 1, 0.32, 1] as const,
-    },
-  },
-};
 
 export function PillarsSection({ pillars }: PillarsSectionProps) {
   const sortedPillars = [...pillars].sort((a, b) => a.score - b.score);
@@ -59,26 +15,19 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
     <section
       id="pillars"
       aria-label="Conversion Breakdown"
-      className="scroll-mt-24 space-y-4"
+      className="scroll-mt-24 space-y-6"
     >
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#0A2540]">
-          Conversion Breakdown
+      <div>
+        <h2 className="font-display text-[clamp(36px,5vw,64px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">
+          Conversion breakdown
         </h2>
-        <p className="text-[14px] text-[#697386]">
-          Scored across four above-the-fold fundamentals
+        <p className="mt-3 text-[18px] font-medium leading-[1.6] text-ink">
+          Scored across four above-the-fold fundamentals, lowest score first.
         </p>
       </div>
 
-      <motion.div
-        variants={CONTAINER_VARIANTS}
-        initial="hidden"
-        animate="visible"
-        className="space-y-4"
-      >
-        {sortedPillars.map((pillar, index) => {
-          const band = getBand(pillar.score);
-          const accent = QUOTE_ACCENT[band.key];
+      <div className="space-y-6">
+        {sortedPillars.map((pillar) => {
           const isStrong = pillar.score >= 80;
           const cleanQuote = pillar.quote.trim();
           const hasMissingPlaceholder =
@@ -87,81 +36,89 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
           const diagnosis = pillar.explanation || pillar.roast || "";
 
           return (
-            <motion.article
+            <Card
               key={pillar.key}
               id={`pillar-${pillar.key}`}
-              variants={CARD_VARIANTS}
-              className="stripe-surface scroll-mt-24 p-6"
+              surface="card"
+              className="scroll-mt-24 p-6 sm:p-8"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-[15px] font-semibold text-[#0A2540]">
-                  {pillar.name}
-                </h3>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+                {/* Left Column: Pillar Name + Big Score + Bar + Doneness */}
+                <div className="flex flex-col justify-between gap-4 border-b-2 border-ink pb-6 lg:col-span-4 lg:border-r-2 lg:border-b-0 lg:pr-8 lg:pb-0">
+                  <div className="space-y-3">
+                    <Stamp score={pillar.score} size="sm" />
+                    <h3 className="font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[28px]">
+                      {pillar.name}
+                    </h3>
+                  </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <ScoreBar
-                    score={pillar.score}
-                    height={6}
-                    delayMs={index * 60}
-                    className="w-20 shrink-0"
-                  />
-                  <span className="font-mono text-[13px] font-medium tabular-nums text-[#0A2540]">
-                    {pillar.score}/100
-                  </span>
-                  <BandBadge score={pillar.score} />
+                  <div className="space-y-3">
+                    <div className="flex items-baseline gap-2">
+                      <span
+                        data-anim="score-number"
+                        className="font-display text-[56px] font-extrabold leading-none tracking-[-0.04em] text-ink tabular-nums sm:text-[64px]"
+                      >
+                        {pillar.score}
+                      </span>
+                      <span className="font-mono text-[16px] font-bold text-ink">
+                        /100
+                      </span>
+                    </div>
+                    <ScoreBar score={pillar.score} height={12} trackBg="paper" />
+                  </div>
+                </div>
+
+                {/* Right Column: Quote, Diagnosis (18px), Fix/Upgrade Block */}
+                <div className="flex min-w-0 flex-col justify-between gap-5 lg:col-span-8">
+                  {showQuoteBlock ? (
+                    <div className="space-y-2.5 rounded-control border-2 border-ink bg-paper p-4 sm:p-5">
+                      <Tag tone={isStrong ? "mint" : "ember"}>
+                        {isStrong ? "STRONG" : "FLAGGED"}
+                      </Tag>
+
+                      <p className="text-[18px] font-semibold leading-[1.6] text-ink [overflow-wrap:anywhere]">
+                        {hasMissingPlaceholder ? (
+                          <span className="italic">
+                            No clear copy detected above the fold
+                          </span>
+                        ) : isStrong ? (
+                          <mark className="rounded-[4px] bg-mint px-1.5 py-0.5 text-ink [box-decoration-break:clone]">
+                            “{cleanQuote}”
+                          </mark>
+                        ) : (
+                          <mark className="rounded-[4px] bg-ember px-1.5 py-0.5 text-ink line-through decoration-ink decoration-[3px] [box-decoration-break:clone]">
+                            “{cleanQuote}”
+                          </mark>
+                        )}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {diagnosis ? (
+                    <p className="text-[18px] leading-[1.6] text-ink [overflow-wrap:anywhere]">
+                      {diagnosis}
+                    </p>
+                  ) : null}
+
+                  {pillar.fix ? (
+                    <div className="flex flex-col items-start gap-3 rounded-control border-2 border-ink bg-card p-4 sm:flex-row sm:items-start">
+                      <Tag
+                        tone={isStrong ? "mint" : "sun"}
+                        className="shrink-0"
+                      >
+                        {isStrong ? "UPGRADE" : "FIX"}
+                      </Tag>
+                      <p className="text-[17px] font-medium leading-[1.6] text-ink [overflow-wrap:anywhere]">
+                        {pillar.fix}
+                      </p>
+                    </div>
+                  ) : null}
                 </div>
               </div>
-
-              {showQuoteBlock ? (
-                <div
-                  className={cn(
-                    "mt-4 rounded-lg border-l-2 bg-[#F8FAFC] px-4 py-3",
-                    accent.border
-                  )}
-                >
-                  <p
-                    className={cn(
-                      "text-[11px] font-semibold uppercase tracking-[0.06em]",
-                      accent.labelColor
-                    )}
-                  >
-                    {isStrong ? "Strong copy" : "Flagged copy"}
-                  </p>
-                  <p className="mt-1 text-[14px] leading-[1.55] text-[#0A2540] [overflow-wrap:anywhere]">
-                    {hasMissingPlaceholder ? (
-                      <span className="italic text-[#697386]">
-                        No clear copy detected above the fold
-                      </span>
-                    ) : (
-                      `“${cleanQuote}”`
-                    )}
-                  </p>
-                </div>
-              ) : null}
-
-              {diagnosis ? (
-                <p className="mt-4 text-[14.5px] leading-[1.65] text-[#425466] [overflow-wrap:anywhere]">
-                  {diagnosis}
-                </p>
-              ) : null}
-
-              {pillar.fix ? (
-                <p className="mt-4 border-t border-[#F0F4F8] pt-3 text-[13.5px] leading-[1.55] text-[#425466] [overflow-wrap:anywhere]">
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      isStrong ? "text-[#0B6B46]" : "text-[#0A2540]"
-                    )}
-                  >
-                    {isStrong ? "Upgrade:" : "Fix:"}
-                  </span>{" "}
-                  {pillar.fix}
-                </p>
-              ) : null}
-            </motion.article>
+            </Card>
           );
         })}
-      </motion.div>
+      </div>
     </section>
   );
 }

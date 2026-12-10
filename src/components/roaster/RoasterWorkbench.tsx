@@ -1,7 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight } from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowRight, Check, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,18 +11,23 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { BandBadge } from "@/components/ui/BandBadge";
+import { Card, type CardSurface } from "@/components/ui/Card";
+import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
-import { StripeGuideRails } from "@/components/ui/StripeGuideRails";
+import { Section } from "@/components/ui/Section";
+import { Stamp } from "@/components/ui/Stamp";
+import { Tag } from "@/components/ui/Tag";
+import { cn } from "@/lib/cn";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
 import { RoastLoadingView } from "./RoastLoadingView";
 import { SpecimenCard } from "./SpecimenCard";
+import { UrlAuditForm } from "./UrlAuditForm";
 
 const SAMPLE_PILLS = [
-  { label: "Resend · 78", slug: "resend-com-preset" },
-  { label: "Cal.com · 68", slug: "cal-com-preset" },
-  { label: "PostHog · 74", slug: "posthog-com-preset" },
+  { label: "Resend · 78", score: 78, slug: "resend-com-preset" },
+  { label: "Cal.com · 68", score: 68, slug: "cal-com-preset" },
+  { label: "PostHog · 74", score: 74, slug: "posthog-com-preset" },
 ] as const;
 
 const RUBRIC_PILLARS = [
@@ -31,6 +35,7 @@ const RUBRIC_PILLARS = [
     index: "01",
     name: "5-Second Clarity",
     weight: "25%",
+    spanClass: "lg:col-span-7",
     pass: "States what the product is and who it serves within one glance.",
     fail: "Vague slogans, clever wordplay, or internal category jargon.",
   },
@@ -38,6 +43,7 @@ const RUBRIC_PILLARS = [
     index: "02",
     name: "Value Specificity",
     weight: "25%",
+    spanClass: "lg:col-span-5",
     pass: "Concrete mechanisms, workflows, or verified operational metrics.",
     fail: "Generic filler like 'all-in-one', 'next-gen', or 'seamless'.",
   },
@@ -45,6 +51,7 @@ const RUBRIC_PILLARS = [
     index: "03",
     name: "CTA Friction",
     weight: "25%",
+    spanClass: "lg:col-span-5",
     pass: "Names the exact next step and reduces signup ambiguity.",
     fail: "Blind labels like 'Get Started' with competing primary buttons.",
   },
@@ -52,16 +59,24 @@ const RUBRIC_PILLARS = [
     index: "04",
     name: "Trust Signals",
     weight: "25%",
+    spanClass: "lg:col-span-7",
     pass: "Recognizable customer logos, security posture, or tier transparency.",
     fail: "Zero proof, usage numbers, or credibility anchors above the fold.",
   },
 ] as const;
 
-const SAMPLE_TEARDOWNS = [
+const SAMPLE_TEARDOWNS: ReadonlyArray<{
+  domain: string;
+  slug: string;
+  score: number;
+  surface: CardSurface;
+  takeaway: string;
+}> = [
   {
     domain: "resend.com",
     slug: "resend-com-preset",
     score: 78,
+    surface: "card",
     takeaway:
       "Crisp three-word developer positioning and strong engineering logos, held back by a generic 'Get Started' primary CTA.",
   },
@@ -69,6 +84,7 @@ const SAMPLE_TEARDOWNS = [
     domain: "cal.com",
     slug: "cal-com-preset",
     score: 68,
+    surface: "sun",
     takeaway:
       "Broad 'for everyone' headline dilutes its strongest technical differentiators: open-source self-hosting and API control.",
   },
@@ -76,9 +92,19 @@ const SAMPLE_TEARDOWNS = [
     domain: "posthog.com",
     slug: "posthog-com-preset",
     score: 74,
+    surface: "paper",
     takeaway:
       "Concrete free-tier event numbers remove pricing friction, while the H1 hides the core analytics and replay product suite.",
   },
+];
+
+const TICKER_ITEMS = [
+  "RESEND 78 / CAL.COM 68 / POSTHOG 74",
+  "RESEND 78 / CAL.COM 68 / POSTHOG 74",
+  "RESEND 78 / CAL.COM 68 / POSTHOG 74",
+  "RESEND 78 / CAL.COM 68 / POSTHOG 74",
+  "RESEND 78 / CAL.COM 68 / POSTHOG 74",
+  "RESEND 78 / CAL.COM 68 / POSTHOG 74",
 ] as const;
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -122,7 +148,7 @@ export function RoasterWorkbench({
   const [activeStep, setActiveStep] = useState(0);
   const [submittedDomain, setSubmittedDomain] = useState("yourapp.com");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [shakeKey, setShakeKey] = useState(0);
+  const [errorSource, setErrorSource] = useState<"hero" | "closing">("hero");
   const [heroInView, setHeroInView] = useState(true);
 
   useLayoutEffect(() => {
@@ -173,7 +199,6 @@ export function RoasterWorkbench({
   const triggerError = useCallback((code: string, fallbackMessage: string) => {
     setIsLoading(false);
     setErrorMessage(ERROR_MESSAGES[code] ?? fallbackMessage);
-    setShakeKey((prev) => prev + 1);
   }, []);
 
   const handleCancelAudit = useCallback(() => {
@@ -202,12 +227,16 @@ export function RoasterWorkbench({
     return false;
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+    source: "hero" | "closing" = "hero"
+  ) {
     event.preventDefault();
     if (isLoading) {
       return;
     }
 
+    setErrorSource(source);
     const trimmed = url.trim();
     if (!trimmed) {
       triggerError("INVALID_URL", "Enter a valid landing page URL.");
@@ -356,24 +385,22 @@ export function RoasterWorkbench({
     }
   }
 
+  function handleUrlChange(nextUrl: string) {
+    setUrl(nextUrl);
+    if (errorMessage) {
+      setErrorMessage(null);
+    }
+  }
+
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#F6F9FC]">
-      <StripeGuideRails />
-
-      {!isLoading ? (
-        <div
-          aria-hidden="true"
-          className="stripe-hero-mesh pointer-events-none absolute inset-x-0 top-0 z-0 h-[580px]"
-        />
-      ) : null}
-
+    <div className="relative flex min-h-screen flex-col bg-paper text-ink">
       <Navbar
         mode="home"
         showHomePrimaryCta={!isLoading && !heroInView}
         onRoastClick={focusUrlInput}
       />
 
-      <main className="relative z-10 flex-1">
+      <main className="relative z-10 flex-1 overflow-x-clip">
         {isLoading ? (
           <RoastLoadingView
             domain={submittedDomain}
@@ -382,224 +409,274 @@ export function RoasterWorkbench({
           />
         ) : (
           <>
-            {/* Asymmetric Flagship Split Hero */}
+            {/* Section 2: 7/5 Split Hero on Warm Paper + 8% Ink Dot Grid */}
             <section
               aria-label="Audit your landing page"
-              className="mx-auto grid max-w-[1120px] grid-cols-1 items-center gap-10 px-6 pt-12 pb-16 lg:grid-cols-12 lg:gap-12 lg:pt-16 lg:pb-20"
+              className="roast-dot-grid relative w-full py-10 sm:py-14 lg:pt-14 lg:pb-[96px]"
             >
-              {/* Left Column: Command & Conversion Hook */}
-              <div className="min-w-0 lg:col-span-6">
-                <div className="inline-flex h-7 items-center gap-2 rounded-full border border-[#635BFF]/20 bg-[#635BFF]/[0.08] px-3 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#5248E5]">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-[#635BFF]"
-                  />
-                  <span>ABOVE-THE-FOLD CONVERSION AUDIT</span>
-                </div>
-
-                <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-[-0.035em] text-[#0A2540] sm:text-[46px]">
-                  Find out why visitors bounce in five seconds.
-                </h1>
-
-                <p className="mt-4 max-w-xl text-[16px] leading-[1.6] text-[#425466] sm:text-[17px]">
-                  Paste any SaaS URL. We scrape your live hero, score clarity,
-                  specificity, CTA friction, and trust—and write three
-                  higher-converting alternatives.
-                </p>
-
-                <form
-                  ref={heroFormRef}
-                  onSubmit={handleSubmit}
-                  noValidate
-                  className="mt-7"
-                >
-                  <div
-                    key={shakeKey}
-                    className={`flex flex-col items-stretch gap-2 rounded-xl border border-[#CBD5E1] bg-white p-1.5 shadow-[0_8px_24px_-6px_rgba(10,37,64,0.10)] transition-[border-color,box-shadow] duration-150 focus-within:border-[#635BFF] focus-within:ring-4 focus-within:ring-[#635BFF]/12 sm:flex-row sm:items-center ${
-                      shakeKey > 0 ? "animate-input-shake" : ""
-                    }`}
+              <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10">
+                {/* Left 7 Columns: Headline, Subhead, URL Form, Instant Samples */}
+                <div className="min-w-0 lg:col-span-7">
+                  <h1
+                    data-anim="hero-headline"
+                    className="font-display text-[clamp(52px,8vw,120px)] font-extrabold leading-[0.95] tracking-[-0.04em] text-ink"
                   >
-                    <div className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 sm:py-0">
-                      <span
-                        aria-hidden="true"
-                        className="shrink-0 select-none font-mono text-[13px] text-[#697386]"
-                      >
-                        https://
+                    Find out why visitors bounce in{" "}
+                    <span className="inline-flex flex-wrap gap-x-2.5 gap-y-2 align-baseline">
+                      <span className="inline-block -skew-x-6 border-2 border-ink bg-sun px-2 shadow-button">
+                        <span className="inline-block skew-x-6">five</span>
                       </span>
-                      <label htmlFor="audit-url-input" className="sr-only">
-                        Landing page URL
-                      </label>
-                      <input
-                        ref={inputRef}
-                        id="audit-url-input"
-                        name="url"
-                        type="text"
-                        value={url}
-                        onChange={(e) => {
-                          setUrl(e.target.value);
-                          if (errorMessage) {
-                            setErrorMessage(null);
-                          }
-                        }}
-                        placeholder="yourapp.com"
-                        autoComplete="url"
-                        className="min-w-0 flex-1 border-0 bg-transparent text-[15.5px] font-medium text-[#0A2540] placeholder:font-normal placeholder:text-[#697386] focus:outline-none"
-                      />
-                    </div>
+                      <span className="inline-block -skew-x-6 border-2 border-ink bg-sun px-2 shadow-button">
+                        <span className="inline-block skew-x-6">seconds.</span>
+                      </span>
+                    </span>
+                  </h1>
 
-                    <motion.button
-                      type="submit"
-                      whileHover={{ transform: "translateY(-1px)" }}
-                      whileTap={{ transform: "scale(0.98)" }}
-                      transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
-                      className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#635BFF] px-5 text-[14.5px] font-semibold text-white shadow-[0_1px_2px_rgba(10,37,64,0.14)] transition-[background-color,box-shadow] duration-150 hover:bg-[#5248E5] hover:shadow-[0_6px_16px_-4px_rgba(99,91,255,0.4)] focus-visible:outline-2 focus-visible:outline-[#635BFF] focus-visible:outline-offset-2"
-                    >
-                      <span>Roast page</span>
-                      <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                    </motion.button>
+                  <p className="mt-5 max-w-2xl text-[20px] font-medium leading-[1.55] text-ink">
+                    Paste any SaaS URL. We scrape your live hero, score
+                    clarity, specificity, CTA friction, and trust—and write
+                    three higher-converting alternatives.
+                  </p>
+
+                  <div className="mt-6 max-w-2xl">
+                    <UrlAuditForm
+                      idPrefix="hero"
+                      formRef={heroFormRef}
+                      inputRef={inputRef}
+                      url={url}
+                      onUrlChange={handleUrlChange}
+                      onSubmit={(e) => handleSubmit(e, "hero")}
+                      errorMessage={errorSource === "hero" ? errorMessage : null}
+                    />
                   </div>
 
-                  {errorMessage ? (
-                    <div
-                      role="alert"
-                      className="mt-3 flex items-start gap-2.5 rounded-lg border border-[#E5484D]/30 border-l-4 border-l-[#E5484D] bg-[#FEECEC] px-3.5 py-2.5 text-[13.5px] font-medium text-[#B42318]"
-                    >
-                      <AlertCircle
-                        aria-hidden="true"
-                        className="mt-0.5 h-4 w-4 shrink-0 text-[#E5484D]"
-                      />
-                      <span>{errorMessage}</span>
-                    </div>
-                  ) : null}
-                </form>
+                  {/* Instant Sample Audits Strip */}
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <span className="font-sans text-[16px] font-bold text-ink">
+                      Instant samples:
+                    </span>
+                    {SAMPLE_PILLS.map((sample) => {
+                      const doneness = getDoneness(sample.score);
+                      return (
+                        <Link
+                          key={sample.slug}
+                          href={`/r/${sample.slug}`}
+                          className="inline-flex min-h-[44px] items-center gap-2.5 rounded-tag border-2 border-ink bg-card px-3.5 py-1.5 font-mono text-[14px] font-bold text-ink shadow-button roast-interactive roast-focus-ring"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "h-3.5 w-3.5 shrink-0 rounded-[3px] border-2 border-ink",
+                              doneness.squareFillClass
+                            )}
+                          />
+                          <span>{sample.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
 
-                {/* Instant Sample Audits Strip */}
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] text-[#697386]">
-                    Instant samples:
+                {/* Right 5 Columns: Interactive Specimen Card */}
+                <div className="min-w-0 lg:col-span-5">
+                  <SpecimenCard />
+                </div>
+              </div>
+            </section>
+
+            {/* Section 3: Ink / Sun Ticker Band */}
+            <div
+              aria-label="Recent audit scores"
+              className="w-full overflow-hidden border-y-2 border-ink bg-ink py-4"
+            >
+              <div
+                data-anim="ticker"
+                className="flex w-max items-center gap-8 whitespace-nowrap px-4 font-mono text-[15px] font-bold tracking-[0.08em] text-sun sm:text-[16px]"
+              >
+                {TICKER_ITEMS.map((item, idx) => (
+                  <span key={idx} className="inline-flex items-center gap-8">
+                    <span>{item}</span>
+                    <span aria-hidden="true" className="text-ember">
+                      /
+                    </span>
                   </span>
-                  {SAMPLE_PILLS.map((sample) => (
-                    <Link
-                      key={sample.slug}
-                      href={`/r/${sample.slug}`}
-                      className="inline-flex h-8 items-center rounded-full border border-[#E3E8EE] bg-white px-3 font-mono text-[12px] font-medium text-[#425466] shadow-[0_1px_2px_rgba(50,50,93,0.04)] transition-[border-color,color,background-color] duration-150 hover:border-[#635BFF]/40 hover:bg-[#635BFF]/[0.06] hover:text-[#0A2540] focus-visible:outline-2 focus-visible:outline-[#635BFF] focus-visible:outline-offset-2"
-                    >
-                      {sample.label}
-                    </Link>
-                  ))}
-                </div>
+                ))}
               </div>
+            </div>
 
-              {/* Right Column: Interactive Live Specimen Card */}
-              <div className="min-w-0 lg:col-span-6">
-                <SpecimenCard />
-              </div>
-            </section>
-
-            {/* Band 1: High-Contrast #0A2540 Navy Methodology Band */}
-            <section
-              id="how-it-works"
-              aria-label="The 4-Pillar Rubric"
-              className="relative z-10 border-y border-white/10 bg-[#0A2540] py-16 text-white sm:py-20"
-            >
-              <div className="mx-auto max-w-[1120px] px-6">
-                <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-[#7A73FF]">
-                  THE 4-PILLAR RUBRIC
-                </p>
-                <h2 className="mt-2.5 max-w-2xl text-[28px] font-bold leading-[1.15] tracking-[-0.03em] text-white sm:text-[34px]">
-                  Every second above the fold either earns trust or leaks pipeline.
+            {/* Section 4: Full Sun-Yellow 4-Pillar Rubric (Asymmetric 2x2 Grid) */}
+            <Section id="how-it-works" bg="sun" borderY>
+              <div className="max-w-3xl">
+                <h2 className="font-display text-[clamp(36px,5vw,64px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">
+                  The 4-pillar rubric.
                 </h2>
+                <p className="mt-4 text-[18px] font-medium leading-[1.6] text-ink">
+                  Every second above the fold either earns trust or leaks
+                  pipeline. We score every landing page against four unweighted
+                  fundamentals.
+                </p>
+              </div>
 
-                <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  {RUBRIC_PILLARS.map((pillar) => (
-                    <div
-                      key={pillar.index}
-                      className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-6"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[12px] font-medium text-[#7A73FF]">
-                            {pillar.index}
-                          </span>
-                          <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-white/70">
-                            {pillar.weight}
-                          </span>
-                        </div>
-                        <h3 className="mt-3 text-[16px] font-semibold tracking-[-0.015em] text-white">
-                          {pillar.name}
-                        </h3>
+              <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {RUBRIC_PILLARS.map((pillar) => (
+                  <Card
+                    key={pillar.index}
+                    surface="card"
+                    data-anim="rubric-card"
+                    className={cn(
+                      "flex flex-col justify-between p-6 sm:p-8",
+                      pillar.spanClass
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="font-display text-[56px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[64px]">
+                        {pillar.index}
+                      </span>
+                      <Tag tone="paper" className="font-mono text-[13px]">
+                        {pillar.weight}
+                      </Tag>
+                    </div>
+
+                    <h3 className="mt-6 font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[28px]">
+                      {pillar.name}
+                    </h3>
+
+                    <div className="mt-6 space-y-4 border-t-2 border-ink pt-5 text-[16px] leading-[1.6] sm:text-[17px]">
+                      <div className="flex items-start gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-tag border-2 border-ink bg-mint text-ink"
+                        >
+                          <Check className="h-4 w-4 stroke-[3]" />
+                        </span>
+                        <p className="text-ink">
+                          <span className="font-bold">Pass:</span> {pillar.pass}
+                        </p>
                       </div>
 
-                      <div className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-[13px] leading-[1.55]">
-                        <p className="text-white/85">
-                          <span className="font-semibold text-[#32D583]">Pass:</span>{" "}
-                          {pillar.pass}
-                        </p>
-                        <p className="text-white/65">
-                          <span className="font-semibold text-[#FCA5A5]">Fail:</span>{" "}
-                          {pillar.fail}
+                      <div className="flex items-start gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-tag border-2 border-ink bg-ember text-ink"
+                        >
+                          <X className="h-4 w-4 stroke-[3]" />
+                        </span>
+                        <p className="text-ink">
+                          <span className="font-bold">Fail:</span> {pillar.fail}
                         </p>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  </Card>
+                ))}
               </div>
-            </section>
+            </Section>
 
-            {/* Band 2: Recent Sample Teardowns Grid */}
-            <section
-              aria-label="Recent Sample Teardowns"
-              className="mx-auto max-w-[1120px] px-6 py-16"
-            >
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            {/* Section 5: Recent Sample Teardowns (White, Sun, Paper Cards) */}
+            <Section bg="paper" aria-label="Recent sample teardowns">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
-                  <h2 className="text-[22px] font-bold tracking-[-0.025em] text-[#0A2540]">
-                    Recent Sample Teardowns
+                  <h2 className="font-display text-[clamp(36px,5vw,64px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">
+                    Recent sample teardowns
                   </h2>
-                  <p className="mt-1 text-[15px] text-[#425466]">
-                    Explore complete four-pillar scoring breakdowns and copy rewrites.
+                  <p className="mt-3 max-w-2xl text-[18px] font-medium leading-[1.6] text-ink">
+                    Explore complete four-pillar scoring breakdowns and
+                    ready-to-ship hero rewrites.
                   </p>
                 </div>
               </div>
 
-              <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-                {SAMPLE_TEARDOWNS.map((item) => (
-                  <Link
-                    key={item.slug}
-                    href={`/r/${item.slug}`}
-                    className="stripe-surface stripe-interactive-card group flex flex-col justify-between p-6 focus-visible:outline-2 focus-visible:outline-[#635BFF] focus-visible:outline-offset-2"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-mono text-[13.5px] font-semibold text-[#0A2540]">
-                          {item.domain}
-                        </span>
-                        <BandBadge score={item.score} />
-                      </div>
+              <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+                {SAMPLE_TEARDOWNS.map((item) => {
+                  const doneness = getDoneness(item.score);
+                  return (
+                    <Link
+                      key={item.slug}
+                      href={`/r/${item.slug}`}
+                      className="block rounded-card roast-focus-ring"
+                    >
+                      <Card
+                        surface={item.surface}
+                        interactive
+                        data-anim="teardown-card"
+                        className="flex h-full flex-col justify-between p-6 sm:p-7"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-3">
+                            <span
+                              data-anim="score-number"
+                              className={cn(
+                                "inline-flex items-baseline rounded-tag border-2 px-3 py-1.5 font-display text-[72px] font-extrabold leading-[0.9] tracking-[-0.04em] tabular-nums shadow-button",
+                                doneness.numeralChipClass
+                              )}
+                            >
+                              {item.score}
+                            </span>
 
-                      <div className="mt-4 flex items-center gap-3">
-                        <ScoreBar score={item.score} height={6} className="flex-1" />
-                        <span className="font-mono text-[13px] font-semibold tabular-nums text-[#0A2540]">
-                          {item.score}/100
-                        </span>
-                      </div>
+                            <Stamp score={item.score} size="sm" />
+                          </div>
 
-                      <p className="mt-4 text-[14px] leading-[1.6] text-[#425466]">
-                        {item.takeaway}
-                      </p>
-                    </div>
+                          <p className="mt-6 font-mono text-[15px] font-bold text-ink">
+                            {item.domain}
+                          </p>
 
-                    <div className="mt-6 flex items-center gap-1.5 border-t border-[#F0F4F8] pt-4 text-[13.5px] font-semibold text-[#635BFF]">
-                      <span>Read full teardown</span>
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5"
-                      />
-                    </div>
-                  </Link>
-                ))}
+                          <div className="mt-3">
+                            <ScoreBar
+                              score={item.score}
+                              height={12}
+                              trackBg={
+                                item.surface === "paper" ? "card" : "paper"
+                              }
+                            />
+                          </div>
+
+                          <p className="mt-5 line-clamp-2 text-[17px] leading-[1.6] text-ink">
+                            {item.takeaway}
+                          </p>
+                        </div>
+
+                        <div className="mt-6 border-t-2 border-ink pt-4">
+                          <span className="inline-flex items-center gap-2 font-sans text-[17px] font-bold text-ink underline decoration-2 underline-offset-4">
+                            <span>Read teardown</span>
+                            <ArrowRight
+                              aria-hidden="true"
+                              className="h-4 w-4 stroke-[2.5]"
+                            />
+                          </span>
+                        </div>
+                      </Card>
+                    </Link>
+                  );
+                })}
               </div>
-            </section>
+            </Section>
+
+            {/* Section 6: Full Ember Closing CTA */}
+            <Section
+              bg="ember"
+              borderY
+              className="border-b-0"
+              aria-label="Run a live landing page roast"
+            >
+              <div className="mx-auto max-w-3xl text-left lg:text-center">
+                <h2 className="font-display text-[clamp(36px,5vw,64px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">
+                  Paste a URL. Get roasted.
+                </h2>
+                <p className="mt-4 text-[18px] font-medium leading-[1.6] text-ink lg:mx-auto lg:max-w-xl">
+                  See exactly what visitors misunderstand in the first five
+                  seconds and copy three grounded hero rewrites.
+                </p>
+
+                <div className="mt-8">
+                  <UrlAuditForm
+                    idPrefix="closing"
+                    url={url}
+                    onUrlChange={handleUrlChange}
+                    onSubmit={(e) => handleSubmit(e, "closing")}
+                    errorMessage={errorSource === "closing" ? errorMessage : null}
+                  />
+                </div>
+              </div>
+            </Section>
           </>
         )}
       </main>

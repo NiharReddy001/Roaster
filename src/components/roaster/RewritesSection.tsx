@@ -1,10 +1,11 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { SegmentedTabs, type TabOption } from "@/components/ui/SegmentedTabs";
+import { Tag } from "@/components/ui/Tag";
 import { Toast } from "@/components/ui/Toast";
 import type { NormalizedRewrite } from "@/lib/roast";
 
@@ -22,17 +23,6 @@ interface RewritesSectionProps {
   detectedCtas: string[];
 }
 
-function getClampedHeadlineClass(text: string): string {
-  const len = text.trim().length;
-  if (len > 90) {
-    return "text-base font-semibold leading-[1.4] tracking-[-0.015em]";
-  }
-  if (len >= 50) {
-    return "text-lg font-semibold leading-[1.35] tracking-[-0.02em]";
-  }
-  return "text-xl font-semibold leading-[1.3] tracking-[-0.02em]";
-}
-
 function renderWithPlaceholders(text: string): ReactNode {
   const parts = text.split(/(\[[^\]\n]+\])/g);
   if (parts.length === 1) {
@@ -44,7 +34,7 @@ function renderWithPlaceholders(text: string): ReactNode {
       return (
         <span
           key={idx}
-          className="mx-0.5 inline-flex items-center rounded border border-dashed border-[#CBD5E1] bg-[#F6F9FC] px-1.5 py-0.5 align-baseline font-mono text-[0.82em] font-normal tracking-normal text-[#425466]"
+          className="mx-0.5 inline-flex items-center rounded-tag border-2 border-dashed border-ink bg-sun px-2 py-0.5 align-baseline font-mono text-[0.82em] font-bold tracking-normal text-ink"
         >
           {part}
         </span>
@@ -120,15 +110,16 @@ export function RewritesSection({
       <section
         id="rewrites"
         aria-label="Hero Copy Rewrites"
-        className="stripe-surface scroll-mt-24 p-6 sm:p-7"
+        className="scroll-mt-24 space-y-6"
       >
-        <div className="flex flex-col gap-4">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#0A2540]">
-              Hero Copy Rewrites
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div>
+            <h2 className="font-display text-[clamp(36px,5vw,64px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">
+              Hero copy rewrites
             </h2>
-            <p className="text-[14px] text-[#697386]">
-              Three conversion-focused hero alternatives grounded in verified page facts.
+            <p className="mt-3 max-w-2xl text-[18px] font-medium leading-[1.6] text-ink">
+              Three conversion-focused hero alternatives grounded in verified
+              page facts.
             </p>
           </div>
 
@@ -140,154 +131,130 @@ export function RewritesSection({
               setCopied(false);
             }}
             ariaLabel="Rewrite angles"
+            size="lg"
           />
         </div>
 
-        <div role="tabpanel" className="mt-5 grid grid-cols-1 gap-5">
-          {/* Current Hero (Before) */}
-          <div className="rounded-lg border border-[#E3E8EE] bg-[#F8FAFC] p-5">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#697386]">
-              CURRENT ABOVE-THE-FOLD
-            </p>
-
-            <h3
-              className={`mt-2.5 text-[#0A2540] [overflow-wrap:anywhere] ${getClampedHeadlineClass(
-                displayCurrentH1
-              )}`}
-            >
-              {displayCurrentH1}
-            </h3>
-
-            <p className="mt-2 text-[14.5px] leading-[1.6] text-[#425466] [overflow-wrap:anywhere]">
-              {displayCurrentSubcopy}
-            </p>
-
-            {detectedCtas.length > 0 ? (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {detectedCtas.slice(0, 4).map((cta) => (
-                  <span
-                    key={cta}
-                    className="inline-flex items-center rounded-md border border-[#E3E8EE] bg-white px-2.5 py-1 text-[12px] font-medium text-[#425466] [overflow-wrap:anywhere]"
-                  >
-                    {cta}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 font-mono text-[12px] text-[#697386]">
-                No CTA button labels detected
-              </p>
-            )}
-          </div>
-
-          {/* Proposed Rewrite (After) with AnimatePresence Crossfade */}
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activeRewrite.angle}
-              initial={{ opacity: 0, transform: "translateY(6px)" }}
-              animate={{ opacity: 1, transform: "translateY(0px)" }}
-              exit={{ opacity: 0, transform: "translateY(-4px)" }}
-              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-              className="stripe-surface-floating overflow-hidden"
-            >
-              <div className="flex h-10 items-center justify-between gap-2 border-b border-[#E3E8EE] bg-[#F8FAFC] px-4">
-                <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
-                </div>
-
-                <span className="truncate rounded-full border border-[#E3E8EE] bg-white px-2.5 py-0.5 font-mono text-[11.5px] text-[#697386]">
+        {/* Side-by-Side Before & After on Desktop, Stacked on Mobile */}
+        <div
+          role="tabpanel"
+          className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2"
+        >
+          {/* Before: Muted Paper Card with Ember BEFORE Tag */}
+          <Card
+            surface="paper"
+            data-anim="rewrite-card"
+            className="flex flex-col justify-between p-6 sm:p-7"
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-4">
+                <Tag tone="ember">BEFORE</Tag>
+                <span className="font-mono text-[14px] font-bold text-ink">
                   {domain}
                 </span>
-
-                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#635BFF]/10 px-2.5 py-0.5 text-[11.5px] font-semibold text-[#5248E5]">
-                  Proposed · {activeRewrite.angle}
-                </span>
               </div>
 
-              <div className="flex items-center justify-between border-b border-[#F0F4F8] px-6 py-2.5 text-[12px] text-[#697386]">
-                <span className="inline-flex items-center gap-2 font-medium text-[#0A2540]">
-                  <span
-                    className="h-2 w-2 rounded-full bg-[#635BFF]"
-                    aria-hidden="true"
-                  />
-                  <span>{domain}</span>
-                </span>
-                <span className="hidden items-center gap-4 sm:flex" aria-hidden="true">
-                  <span>Product</span>
-                  <span>Docs</span>
-                  <span>Pricing</span>
-                </span>
-              </div>
+              <h3 className="font-display text-[24px] font-extrabold leading-[1.12] tracking-[-0.025em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
+                {displayCurrentH1}
+              </h3>
 
-              <div className="px-6 py-7">
-                <h3 className="text-[22px] font-bold leading-[1.2] tracking-[-0.025em] text-[#0A2540] sm:text-[26px] [overflow-wrap:anywhere]">
-                  {renderWithPlaceholders(activeRewrite.headline)}
-                </h3>
+              <p className="text-[17px] leading-[1.6] text-ink [overflow-wrap:anywhere]">
+                {displayCurrentSubcopy}
+              </p>
+            </div>
 
-                <p className="mt-3 text-[15px] leading-[1.65] text-[#425466] [overflow-wrap:anywhere]">
-                  {renderWithPlaceholders(activeRewrite.subheadline)}
-                </p>
-
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <span className="inline-flex h-10 items-center rounded-lg bg-[#635BFF] px-4 text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(10,37,64,0.12)] [overflow-wrap:anywhere]">
-                    {activeRewrite.primaryCta}
-                  </span>
-                  {activeRewrite.secondaryCta ? (
-                    <span className="inline-flex h-10 items-center rounded-lg border border-[#E3E8EE] bg-white px-4 text-[14px] font-medium text-[#0A2540] [overflow-wrap:anywhere]">
-                      {activeRewrite.secondaryCta}
+            <div className="mt-6 border-t-2 border-ink pt-5">
+              {detectedCtas.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {detectedCtas.slice(0, 4).map((cta) => (
+                    <span
+                      key={cta}
+                      className="inline-flex min-h-[40px] items-center rounded-control border-2 border-ink bg-card px-3.5 py-1.5 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]"
+                    >
+                      {cta}
                     </span>
-                  ) : null}
+                  ))}
                 </div>
+              ) : (
+                <p className="font-mono text-[14px] font-bold text-ink">
+                  No CTA button labels detected
+                </p>
+              )}
+            </div>
+          </Card>
+
+          {/* After: White Card, Hard Shadow, Mint AFTER Tag, Why Strip + Copy Button */}
+          <Card
+            surface="card"
+            data-anim="rewrite-card"
+            className="flex flex-col justify-between overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-5 py-3.5">
+              <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-2" aria-hidden="true">
+                  <span className="h-3 w-3 rounded-full border-2 border-ink bg-ink" />
+                  <span className="h-3 w-3 rounded-full border-2 border-ink bg-ember" />
+                  <span className="h-3 w-3 rounded-full border-2 border-ink bg-sun" />
+                </div>
+                <Tag tone="mint">AFTER</Tag>
               </div>
 
-              <div className="flex flex-col justify-between gap-3 border-t border-[#E3E8EE] bg-[#F6F9FC] px-5 py-3.5 sm:flex-row sm:items-center">
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#697386]">
-                    Why it converts better
-                  </p>
-                  <p className="text-[13.5px] leading-[1.5] text-[#425466] [overflow-wrap:anywhere]">
-                    {activeRewrite.whyItConvertsBetter}
-                  </p>
-                </div>
+              <Tag tone="sun">{activeRewrite.angle}</Tag>
+            </div>
 
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={handleCopyRewrite}
-                  className="h-9 shrink-0 self-start px-3.5 text-[13px] sm:self-center"
-                >
-                  <AnimatePresence mode="wait" initial={false}>
-                    {copied ? (
-                      <motion.span
-                        key="copied"
-                        initial={{ opacity: 0, transform: "scale(0.85)" }}
-                        animate={{ opacity: 1, transform: "scale(1)" }}
-                        exit={{ opacity: 0, transform: "scale(0.85)" }}
-                        transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
-                        className="inline-flex items-center"
-                      >
-                        <Check aria-hidden="true" className="h-3.5 w-3.5 text-[#15B77E]" />
-                      </motion.span>
-                    ) : (
-                      <motion.span
-                        key="copy"
-                        initial={{ opacity: 0, transform: "scale(0.85)" }}
-                        animate={{ opacity: 1, transform: "scale(1)" }}
-                        exit={{ opacity: 0, transform: "scale(0.85)" }}
-                        transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
-                        className="inline-flex items-center"
-                      >
-                        <Copy aria-hidden="true" className="h-3.5 w-3.5 text-[#697386]" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                  <span>{copied ? "Copied" : "Copy rewrite"}</span>
-                </Button>
+            <div className="flex-1 space-y-4 p-6 sm:p-7">
+              <h3 className="font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
+                {renderWithPlaceholders(activeRewrite.headline)}
+              </h3>
+
+              <p className="text-[17px] leading-[1.6] text-ink sm:text-[18px] [overflow-wrap:anywhere]">
+                {renderWithPlaceholders(activeRewrite.subheadline)}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-ember px-4 py-2 font-sans text-[16px] font-bold text-ink shadow-button [overflow-wrap:anywhere]">
+                  {activeRewrite.primaryCta}
+                </span>
+                {activeRewrite.secondaryCta ? (
+                  <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-card px-4 py-2 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]">
+                    {activeRewrite.secondaryCta}
+                  </span>
+                ) : null}
               </div>
-            </motion.div>
-          </AnimatePresence>
+            </div>
+
+            {/* Why it converts better strip + Copy rewrite button */}
+            <div className="flex flex-col justify-between gap-4 border-t-2 border-ink bg-sun px-5 py-4 sm:flex-row sm:items-center">
+              <div className="min-w-0 space-y-1">
+                <p className="font-sans text-[14px] font-extrabold uppercase tracking-[0.04em] text-ink">
+                  Why it converts better
+                </p>
+                <p className="text-[16px] font-medium leading-[1.55] text-ink [overflow-wrap:anywhere]">
+                  {activeRewrite.whyItConvertsBetter}
+                </p>
+              </div>
+
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={handleCopyRewrite}
+                className="w-full shrink-0 sm:w-auto"
+              >
+                {copied ? (
+                  <Check
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
+                  />
+                ) : (
+                  <Copy
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
+                  />
+                )}
+                <span>{copied ? "Copied" : "Copy rewrite"}</span>
+              </Button>
+            </div>
+          </Card>
         </div>
       </section>
 

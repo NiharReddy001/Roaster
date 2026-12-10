@@ -1,39 +1,48 @@
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { Footer } from "@/components/roaster/Footer";
 import { Navbar } from "@/components/roaster/Navbar";
-import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
-import { NumberTicker } from "@/components/ui/number-ticker";
-import { StripeGuideRails } from "@/components/ui/StripeGuideRails";
+import { buttonStyles } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Tag } from "@/components/ui/Tag";
 
 export default function ReportNotFound() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#F6F9FC]">
-      <StripeGuideRails />
+    <div className="relative flex min-h-screen flex-col bg-paper text-ink">
       <Navbar mode="report" />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[1120px] flex-1 items-center justify-center px-6 py-20">
-        <div className="stripe-surface w-full max-w-[460px] space-y-5 p-8 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5484D]/30 bg-[#FEECEC] px-3 py-1 font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-[#B42318]">
-            <NumberTicker value={404} startValue={400} /> · REPORT NOT FOUND
-          </span>
-          <h1 className="text-[24px] font-bold leading-[1.2] tracking-[-0.025em] text-[#0A2540]">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 items-center justify-center px-4 py-16 sm:px-6 lg:py-[112px]">
+        <Card
+          surface="card"
+          className="w-full max-w-[520px] space-y-6 p-7 text-left sm:p-9"
+        >
+          <Tag tone="burnt" className="font-mono text-[14px]">
+            404 · REPORT NOT FOUND
+          </Tag>
+
+          <h1 className="font-display text-[clamp(32px,5vw,44px)] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink">
             This audit report could not be found.
           </h1>
-          <p className="text-[15px] leading-[1.6] text-[#425466]">
-            The link may be incorrect, expired, or the audit may not have finished
-            completing.
+
+          <p className="text-[17px] leading-[1.6] text-ink">
+            The link may be incorrect, expired, or the audit may not have
+            finished completing.
           </p>
+
           <div className="pt-2">
-            <InteractiveHoverLink
+            <Link
               href="/"
-              variant="primary"
-              size="lg"
-              hoverIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}
+              className={buttonStyles({
+                variant: "primary",
+                size: "lg",
+                className: "w-full sm:w-auto",
+              })}
             >
-              Audit a page
-            </InteractiveHoverLink>
+              <span>Audit a page</span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+            </Link>
           </div>
-        </div>
+        </Card>
       </main>
 
       <Footer />

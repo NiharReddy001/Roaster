@@ -21,24 +21,29 @@ export function Accordion({
   const contentId = useId();
 
   return (
-    <div className={cn("stripe-card overflow-hidden", className)}>
+    <div
+      className={cn(
+        "overflow-hidden rounded-card border-2 border-ink bg-ink text-paper shadow-card",
+        className
+      )}
+    >
       <button
         type="button"
         aria-expanded={open}
         aria-controls={contentId}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-4 px-6 text-left transition-colors duration-150 hover:bg-[#F7FAFC] focus-visible:outline-2 focus-visible:outline-[#635BFF] focus-visible:outline-offset-2"
+        className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left transition-colors duration-150 hover:bg-ink roast-focus-ring"
       >
-        <span className="font-sans text-[15px] font-semibold text-[#0A2540]">
+        <span className="font-display text-[20px] font-bold text-paper">
           {title}
         </span>
 
-        <span className="flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-[#697386]">
+        <span className="flex shrink-0 items-center gap-3 font-mono text-[14px] text-sun">
           {meta ? <span>{meta}</span> : null}
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              "h-4 w-4 transition-transform duration-150",
+              "h-5 w-5 transition-transform duration-150",
               open && "rotate-180"
             )}
           />
@@ -48,7 +53,7 @@ export function Accordion({
       {open ? (
         <div
           id={contentId}
-          className="border-t border-[#E3E8EE] bg-white p-6 text-[13.5px] leading-relaxed text-[#425466]"
+          className="border-t-2 border-paper/25 bg-ink p-6 font-mono text-[14px] leading-relaxed text-paper"
         >
           {children}
         </div>

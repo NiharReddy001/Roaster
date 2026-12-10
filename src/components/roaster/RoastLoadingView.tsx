@@ -3,7 +3,8 @@
 import { Check, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { LatticeLoader } from "@/components/ui/LatticeLoader";
+import { Card } from "@/components/ui/Card";
+import { cn } from "@/lib/cn";
 
 const LOADING_STEPS = [
   "1. Validating URL",
@@ -37,154 +38,147 @@ export function RoastLoadingView({
   }, []);
 
   const formattedElapsed = `${(elapsedMs / 1000).toFixed(1)}s`;
+  const currentStepNumber = Math.min(activeStep + 1, LOADING_STEPS.length);
+  const currentStepLabel =
+    LOADING_STEPS[Math.min(activeStep, LOADING_STEPS.length - 1)];
 
   return (
     <section
       aria-label="Audit in progress"
-      className="mx-auto w-full max-w-[760px] px-6 pt-10 pb-16"
+      className="mx-auto w-full max-w-[820px] px-4 py-12 sm:px-6 lg:py-16"
     >
-      <div className="stripe-surface-floating overflow-hidden">
-        {/* Top Inspection Header with Domain, Timer, and Cancel */}
-        <div className="flex h-12 items-center justify-between gap-3 border-b border-[#E3E8EE] bg-white px-5">
+      <Card surface="card" className="overflow-hidden">
+        {/* Top Inspection Bar: Domain, Mono Timer, Ghost Cancel Button */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink bg-paper px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
+            <div className="flex shrink-0 items-center gap-2" aria-hidden="true">
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-ink bg-ink" />
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-ink bg-ember" />
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-ink bg-sun" />
             </div>
-            <span className="max-w-[240px] truncate rounded-full border border-[#E3E8EE] bg-[#F8FAFC] px-3 py-0.5 font-mono text-[12px] text-[#0A2540]">
+            <span className="max-w-[220px] truncate rounded-tag border-2 border-ink bg-card px-2.5 py-1 font-mono text-[14px] font-bold text-ink sm:max-w-[320px]">
               {domain}
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="font-mono text-[12px] tabular-nums text-[#697386]">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <span className="font-mono text-[14px] font-bold tabular-nums text-ink">
               {formattedElapsed}
             </span>
             <Button
-              variant="secondary"
+              variant="ghost"
               size="md"
               onClick={onCancel}
-              className="h-8 gap-1.5 px-3 text-[12.5px]"
+              className="min-h-[44px] px-3 text-[15px]"
             >
-              <X aria-hidden="true" className="h-3.5 w-3.5 text-[#697386]" />
+              <X aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
               <span>Cancel</span>
             </Button>
           </div>
         </div>
 
-        {/* Architectural Wireframe Viewport with Laser Sweep */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#E3E8EE] bg-[#F6F9FC]">
+        {/* Wireframe Viewport with Warm Skeletons & 4px Ember Scan Line */}
+        <div className="relative aspect-[16/9] w-full overflow-hidden border-b-2 border-ink bg-card">
           <div
             aria-hidden="true"
-            className="flex h-full flex-col justify-between p-6 sm:p-8"
+            className="flex h-full flex-col justify-between p-5 sm:p-8"
           >
-            <div className="animate-pulse-soft flex items-center justify-between border-b border-[#E3E8EE] pb-3.5">
-              <div className="h-3 w-20 rounded-full bg-[#CBD5E1]" />
+            <div className="flex items-center justify-between border-b-2 border-dashed border-ink/30 pb-3.5">
+              <div className="h-4 w-24 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
               <div className="flex items-center gap-3">
-                <div className="h-2.5 w-12 rounded-full bg-[#E3E8EE]" />
-                <div className="h-2.5 w-12 rounded-full bg-[#E3E8EE]" />
-                <div className="h-2.5 w-12 rounded-full bg-[#E3E8EE]" />
+                <div className="h-3.5 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
+                <div className="h-3.5 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
+                <div className="hidden h-3.5 w-14 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton sm:block" />
               </div>
             </div>
 
             <div className="my-auto space-y-4 py-2">
-              <div className="animate-pulse-soft h-9 w-2/3 rounded-lg border border-[#E3E8EE] bg-white" />
-              <div className="animate-pulse-soft space-y-2">
-                <div className="h-3.5 w-4/5 rounded bg-[#E3E8EE]" />
-                <div className="h-3.5 w-3/5 rounded bg-[#E3E8EE]" />
+              <div className="h-10 w-3/4 rounded-control border-2 border-dashed border-ink/30 bg-skeleton sm:h-12" />
+              <div className="space-y-2.5">
+                <div className="h-4 w-4/5 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
+                <div className="h-4 w-3/5 rounded-tag border-2 border-dashed border-ink/30 bg-skeleton" />
               </div>
-              <div className="animate-pulse-soft flex items-center gap-3 pt-1">
-                <div className="h-9 w-32 rounded-lg bg-[#635BFF]/20" />
-                <div className="h-9 w-32 rounded-lg border border-[#E3E8EE] bg-white" />
+              <div className="flex items-center gap-3 pt-2">
+                <div className="h-11 w-36 rounded-control border-2 border-dashed border-ink/30 bg-skeleton" />
+                <div className="h-11 w-32 rounded-control border-2 border-dashed border-ink/30 bg-skeleton" />
               </div>
             </div>
           </div>
 
+          {/* 4px Ember Scan Line */}
           <div
             aria-hidden="true"
-            className="animate-scan-sweep pointer-events-none absolute inset-x-0 top-0"
-          >
-            <div className="h-10 w-full bg-gradient-to-b from-transparent to-[#635BFF]/16" />
-            <div className="h-0.5 w-full bg-[#635BFF]" />
-          </div>
+            data-anim="scan-line"
+            className="pointer-events-none absolute inset-x-0 top-[44%] h-1 w-full bg-ember"
+          />
         </div>
 
-        {/* Progress Tracker */}
-        <div className="p-6">
-          <div className="flex items-center justify-between gap-4 border-b border-[#F0F4F8] pb-4">
-            <LatticeLoader
-              status={activeStep >= LOADING_STEPS.length ? "done" : "working"}
-              label={
-                LOADING_STEPS[Math.min(activeStep, LOADING_STEPS.length - 1)]
-              }
-              doneLabel="Done in"
-              errorLabel="Failed after"
-              pattern="orbit"
-              grid={3}
-              shape="round"
-              color="#635BFF"
-              doneColor="#15B77E"
-              errorColor="#E5484D"
-              cellSize={6}
-              gap={2}
-              fontSize={14}
-              step={90}
-              idleOpacity={0.18}
-              glow={false}
-              glowColor=""
-              showTimer={false}
-            />
-            <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.08em] text-[#697386]">
-              Step {Math.min(activeStep + 1, LOADING_STEPS.length)}/
-              {LOADING_STEPS.length}
+        {/* Step Readout + 4 Rectangular Step Tiles */}
+        <div className="p-5 sm:p-6">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-ink pb-5"
+          >
+            <div>
+              <p className="font-display text-[36px] font-extrabold leading-none tracking-[-0.035em] text-ink sm:text-[44px]">
+                STEP {currentStepNumber}/{LOADING_STEPS.length}
+              </p>
+              <p className="mt-2 font-sans text-[17px] font-bold text-ink">
+                {currentStepLabel}
+              </p>
+            </div>
+            <span className="rounded-tag border-2 border-ink bg-sun px-3 py-1 font-mono text-[14px] font-bold text-ink">
+              LIVE AUDIT
             </span>
           </div>
 
-          <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ol className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {LOADING_STEPS.map((label, index) => {
               const isDone = index < activeStep;
               const isActive = index === activeStep;
+
               return (
                 <li
                   key={label}
-                  className="flex items-center gap-2.5 rounded-lg border border-[#F0F4F8] bg-[#F8FAFC] px-3 py-2 text-[13px]"
+                  data-anim="step-tile"
+                  className={cn(
+                    "flex min-h-[52px] items-center gap-3 rounded-control px-4 py-3 font-sans text-[16px] font-bold",
+                    isDone &&
+                      "border-2 border-ink bg-mint text-ink",
+                    isActive &&
+                      "border-2 border-ink bg-sun text-ink shadow-button",
+                    !isDone &&
+                      !isActive &&
+                      "border-2 border-dashed border-ink/40 bg-paper text-ink"
+                  )}
                 >
-                  <span className="flex w-4 shrink-0 items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-tag border-2",
+                      isDone
+                        ? "border-ink bg-card text-ink"
+                        : isActive
+                          ? "border-ink bg-ink text-sun"
+                          : "border-dashed border-ink/40 bg-card text-ink/50"
+                    )}
+                  >
                     {isDone ? (
-                      <Check
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5 text-[#15B77E]"
-                      />
-                    ) : isActive ? (
-                      <span
-                        aria-hidden="true"
-                        className="h-2 w-2 rounded-full bg-[#635BFF]"
-                      />
+                      <Check className="h-4 w-4 stroke-[3]" />
                     ) : (
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-[#CBD5E1]"
-                      />
+                      <span className="font-mono text-[13px] font-bold">
+                        {index + 1}
+                      </span>
                     )}
                   </span>
-                  <span
-                    className={
-                      isActive
-                        ? "font-semibold text-[#0A2540]"
-                        : isDone
-                          ? "text-[#425466]"
-                          : "text-[#697386]"
-                    }
-                  >
-                    {label}
-                  </span>
+                  <span>{label}</span>
                 </li>
               );
             })}
           </ol>
         </div>
-      </div>
+      </Card>
     </section>
   );
 }

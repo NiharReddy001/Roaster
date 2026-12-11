@@ -37,7 +37,15 @@ const auditRequestSchema = z.object({
 });
 
 const HIGH_DEMAND_ERROR_MESSAGE =
-  "AI model is temporarily experiencing high demand (503). No roast credit was used — click Roast to try again.";
+  "AI provider is temporarily busy (503). No roast credit was charged — click Roast to try again.";
+
+function stripBracketPlaceholders(text: string): string {
+  return text
+    .replace(/\[[^\]\n]{1,60}\]/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .trim();
+}
 
 const GEMINI_MODEL_CHAIN = Array.from(
   new Set([
@@ -496,6 +504,22 @@ export async function POST(request: Request) {
 
         try {
           const verdictLabel = getDoneness(output.overallScore).label;
+          const sanitizedOutput = {
+            ...output,
+            verdict: stripBracketPlaceholders(output.verdict),
+            rewrites: output.rewrites.map((rw) => ({
+              ...rw,
+              headline: stripBracketPlaceholders(rw.headline),
+              subheadline: stripBracketPlaceholders(rw.subheadline),
+              primaryCta: stripBracketPlaceholders(rw.primaryCta),
+              secondaryCta: rw.secondaryCta
+                ? stripBracketPlaceholders(rw.secondaryCta)
+                : null,
+              whyItConvertsBetter: stripBracketPlaceholders(
+                rw.whyItConvertsBetter
+              ),
+            })),
+          };
 
           await db.insert(audits).values({
             slug,
@@ -504,10 +528,10 @@ export async function POST(request: Request) {
             normalizedUrl,
             urlHash,
             status: "completed",
-            overallScore: output.overallScore,
+            overallScore: sanitizedOutput.overallScore,
             verdict: verdictLabel,
             scrapedData: scraped,
-            auditResult: output,
+            auditResult: sanitizedOutput,
             isPreset: false,
           });
 

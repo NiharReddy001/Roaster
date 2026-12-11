@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 
 interface CopyReportLinkButtonProps {
   slug: string;
+  className?: string;
 }
 
 function getShareUrl(slug: string): string {
@@ -16,7 +17,10 @@ function getShareUrl(slug: string): string {
   return `${baseUrl}/r/${slug}`;
 }
 
-export function CopyReportLinkButton({ slug }: CopyReportLinkButtonProps) {
+export function CopyReportLinkButton({
+  slug,
+  className,
+}: CopyReportLinkButtonProps) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -47,8 +51,9 @@ export function CopyReportLinkButton({ slug }: CopyReportLinkButtonProps) {
       size="md"
       onClick={handleCopy}
       className={cn(
-        "w-full justify-center",
-        copied && "bg-mint hover:bg-mint"
+        "justify-center",
+        copied && "bg-mint hover:bg-mint",
+        className
       )}
     >
       {copied ? (

@@ -55,7 +55,7 @@ export default function DemoPage({ searchParams }: DemoPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-paper" aria-busy="true" />
+        <div className="min-h-screen" aria-busy="true" />
       }
     >
       <DemoContent searchParams={searchParams} />

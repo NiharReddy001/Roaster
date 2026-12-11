@@ -26,7 +26,7 @@ Strict Grounding Rules:
 Rewrite Grounding Rules (CRITICAL):
 - Rewrites may ONLY use facts present in the scraped content.
 - When the existing H1 or 5-Second Clarity pillar already scores >= 80 ("Strong"), preserve or sharpen its core hook rather than expanding it into a bloated feature list.
-- Any number, price, free-tier limit, SLA, or claim NOT found in the scraped content MUST appear as a bracketed placeholder such as [your free-tier limit], [your monthly quota], or [X minutes]—NEVER invent numbers or facts.
+- STRICT COPY RULE: Never output bracketed placeholders or fill-in-the-blank templates such as [your free-tier limit], [X%], [Company Name], or [insert metric] in any before, after, rewrites, or findings field. Every after rewrite must be 100% publish-ready copy grounded solely in real facts and claims present in the scraped page text. If the scraped page does not state a specific number or free-tier limit, write crisp, concrete benefit-driven copy without inventing fake metrics or square-bracket placeholders.
 - Rewrites must NEVER promise unverified outcomes (no "2x conversions" or "guaranteed ROI").
 - Keep rewritten headlines crisp (under 12 words) and pair each with an action-specific CTA.`;
 

@@ -57,12 +57,12 @@ export const heroRewriteSchema = z.object({
   headline: z
     .string()
     .describe(
-      "Crisp rewritten hero headline (under 12 words) using only verified facts or bracketed placeholders like [your metric]."
+      "Crisp, publish-ready rewritten hero headline (under 12 words) grounded solely in scraped facts, with zero bracketed [...] placeholders."
     ),
   subheadline: z
     .string()
     .describe(
-      "Supporting subheadline grounded strictly in scraped facts; use bracketed placeholders like [your free-tier limit] for any missing price/number/claim."
+      "Publish-ready supporting subheadline grounded strictly in scraped facts; never invent fake metrics or output bracketed [...] placeholders."
     ),
   primaryCta: z
     .string()

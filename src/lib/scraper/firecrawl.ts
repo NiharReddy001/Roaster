@@ -17,9 +17,6 @@ const MAX_CTAS = 8;
 const CTA_PATTERN =
   /\b(get started|start|try|sign up|signup|book|schedule|request|demo|watch|download|install|deploy|launch|create|build|join|contact|talk to|pricing|explore|learn more|buy|subscribe|upgrade|claim|free|trial)\b/i;
 
-const WAF_ERROR_PATTERN =
-  /\b(403|429|cloudflare|captcha|bot protection|waf|access denied|rate limit)\b/i;
-
 interface FirecrawlMetadata {
   title?: string;
   description?: string;
@@ -100,7 +97,10 @@ export function sanitizeExtractedLine(text: string): string {
     .replace(/\b([A-Za-z][a-zA-Z]*(?:\s+[A-Za-z][a-zA-Z]*){0,2})\1(?=$|\s|[.,!?;:|])/g, "$1")
     .replace(/\b([A-Z][a-zA-Z]+(?:\s+[A-Za-z][a-zA-Z]*){1,2})\s+\1(?=$|\s|[.,!?;:|])/g, "$1");
 
-  return splitCamelCollisions(cleaned).replace(/[ \t]{2,}/g, " ").trim();
+  return splitCamelCollisions(cleaned)
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .trim();
 }
 
 function cleanInlineMarkdown(text: string): string {
@@ -202,12 +202,19 @@ function formatAboveTheFoldText(markdown: string): string {
 
 function decodeHtmlEntities(text: string): string {
   return text
+    .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&nbsp;/gi, " ")
+    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/gi, "'")
+    .replace(/&ldquo;|&rdquo;/gi, '"')
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => {
+      const n = Number.parseInt(hex, 16);
+      return Number.isFinite(n) ? String.fromCharCode(n) : "";
+    })
     .replace(/&#(\d+);/g, (_m, code) => {
       const n = Number(code);
       return Number.isFinite(n) ? String.fromCharCode(n) : "";
@@ -215,8 +222,17 @@ function decodeHtmlEntities(text: string): string {
 }
 
 function stripHtmlTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "))
+  const spaced = html
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(
+      /<\/?(?:span|a|strong|em|b|i|small|mark|div|p|h[1-6]|li|section|header|footer|button|label|td|th)[^>]*>/gi,
+      " "
+    )
+    .replace(/<[^>]+>/g, " ");
+
+  return decodeHtmlEntities(spaced)
     .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
     .trim();
 }
 

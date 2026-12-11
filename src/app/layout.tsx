@@ -5,7 +5,15 @@ import {
   JetBrains_Mono,
 } from "next/font/google";
 import { Suspense } from "react";
+import {
+  AccountProvider,
+  AccountSync,
+} from "@/components/roaster/AccountProvider";
+import { Footer } from "@/components/roaster/Footer";
+import { Navbar } from "@/components/roaster/Navbar";
+import { TopProgressBar } from "@/components/roaster/TopProgressBar";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
+import { getServerAccountUser } from "@/lib/serverAccount";
 import "./globals.css";
 
 const bricolageGrotesque = Bricolage_Grotesque({
@@ -30,14 +38,19 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Roaster — Landing Page Conversion Audit",
+  title: "Roaster — Brutally Honest Landing Page Audits",
   description:
-    "Score above-the-fold clarity, value specificity, CTA friction, and trust signals with actionable hero copy rewrites.",
+    "Paste any SaaS URL. Roaster scrapes live copy, scores four conversion pillars, and writes publish-ready hero rewrites — zero fluff.",
 };
 
 export const viewport: Viewport = {
   themeColor: "#FFF3E3",
 };
+
+async function AccountHydrator() {
+  const initialUser = await getServerAccountUser();
+  return <AccountSync initialUser={initialUser} />;
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -46,11 +59,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       className={`${bricolageGrotesque.variable} ${instrumentSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-paper text-ink font-sans selection:bg-sun selection:text-ink">
-        <Suspense fallback={null}>
-          <ScrollToTop />
-        </Suspense>
-        {children}
+      <body className="min-h-full flex flex-col bg-paper-grid text-ink font-sans selection:bg-sun selection:text-ink">
+        <AccountProvider>
+          <Suspense fallback={null}>
+            <AccountHydrator />
+            <TopProgressBar />
+            <ScrollToTop />
+          </Suspense>
+
+          <div className="flex min-h-screen flex-col text-ink">
+            <Navbar />
+            <main className="relative z-10 flex-1">{children}</main>
+            <Footer />
+          </div>
+        </AccountProvider>
       </body>
     </html>
   );

@@ -1,12 +1,12 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { compare } from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import NextAuth, { type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { accounts, users } from "@/db/schema";
+import { accounts, users, verificationTokens } from "@/db/schema";
 
 declare module "next-auth" {
   interface Session {
@@ -29,6 +29,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   adapter: DrizzleAdapter(getDb(), {
     usersTable: users as unknown as DrizzleAdapterSchema["usersTable"],
     accountsTable: accounts as unknown as DrizzleAdapterSchema["accountsTable"],
+    verificationTokensTable:
+      verificationTokens as unknown as DrizzleAdapterSchema["verificationTokensTable"],
   }),
   secret:
     process.env.AUTH_SECRET ||
@@ -95,6 +97,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
     }),
   ],
   callbacks: {
+    async signIn({ user, account }) {
+      if (account?.provider === "google") {
+        const verifiedAt = new Date();
+        if (user.id) {
+          await getDb()
+            .update(users)
+            .set({ emailVerified: verifiedAt })
+            .where(and(eq(users.id, user.id), isNull(users.emailVerified)));
+        } else if (user.email) {
+          await getDb()
+            .update(users)
+            .set({ emailVerified: verifiedAt })
+            .where(
+              and(
+                eq(users.email, user.email.toLowerCase()),
+                isNull(users.emailVerified)
+              )
+            );
+        }
+      }
+      return true;
+    },
     jwt({ token, user }) {
       if (user?.id) {
         token.sub = user.id;
@@ -106,6 +130,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
         session.user.id = token.sub;
       }
       return session;
+    },
+  },
+  events: {
+    async linkAccount({ user, account }) {
+      if (account.provider === "google" && user.id) {
+        await getDb()
+          .update(users)
+          .set({ emailVerified: new Date() })
+          .where(and(eq(users.id, user.id), isNull(users.emailVerified)));
+      }
     },
   },
 }));

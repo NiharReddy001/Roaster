@@ -3,6 +3,7 @@ export interface AccountUser {
   name: string | null;
   email: string;
   image: string | null;
+  emailVerified: boolean;
   auditsUsed: number;
   maxAudits: number;
 }

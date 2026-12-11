@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { issueVerificationToken } from "@/lib/verification";
 
 const signupSchema = z.object({
   name: z
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
     .values({
       name: parsed.data.name,
       email: normalizedEmail,
+      emailVerified: null,
       passwordHash,
       auditsUsed: 0,
       maxAudits: 5,
@@ -72,9 +74,22 @@ export async function POST(request: Request) {
       id: users.id,
       name: users.name,
       email: users.email,
+      emailVerified: users.emailVerified,
       auditsUsed: users.auditsUsed,
       maxAudits: users.maxAudits,
     });
 
-  return Response.json({ user: created }, { status: 201 });
+  const { deliveredViaEmail } = await issueVerificationToken(normalizedEmail);
+
+  return Response.json(
+    {
+      user: {
+        ...created,
+        emailVerified: Boolean(created.emailVerified),
+      },
+      requiresVerification: true,
+      deliveredViaEmail,
+    },
+    { status: 201 }
+  );
 }

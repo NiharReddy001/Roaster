@@ -18,6 +18,7 @@ export async function GET() {
       name: users.name,
       email: users.email,
       image: users.image,
+      emailVerified: users.emailVerified,
       auditsUsed: users.auditsUsed,
       maxAudits: users.maxAudits,
     })
@@ -26,7 +27,19 @@ export async function GET() {
     .limit(1);
 
   return Response.json(
-    { user: userRow ?? null },
+    {
+      user: userRow
+        ? {
+            id: userRow.id,
+            name: userRow.name,
+            email: userRow.email,
+            image: userRow.image,
+            emailVerified: Boolean(userRow.emailVerified),
+            auditsUsed: userRow.auditsUsed,
+            maxAudits: userRow.maxAudits,
+          }
+        : null,
+    },
     { status: 200, headers: { "Cache-Control": "no-store" } }
   );
 }

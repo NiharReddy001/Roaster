@@ -11,7 +11,8 @@ export interface CachedAudit {
 
 const globalForRedis = globalThis as unknown as {
   upstashRedis?: Redis;
-  auditRatelimit?: Ratelimit;
+  userAuditRatelimit?: Ratelimit;
+  guestAuditRatelimit?: Ratelimit;
 };
 
 /**
@@ -36,26 +37,32 @@ export const redis: Redis = new Proxy({} as Redis, {
 });
 
 /**
- * Returns the sliding-window rate limiter (5 requests per hour) for audit creation.
+ * Sliding-window burst limiter for verified users (10 requests per minute).
  */
-export function getAuditRatelimit(): Ratelimit {
-  if (!globalForRedis.auditRatelimit) {
-    globalForRedis.auditRatelimit = new Ratelimit({
+export function getUserAuditRatelimit(): Ratelimit {
+  if (!globalForRedis.userAuditRatelimit) {
+    globalForRedis.userAuditRatelimit = new Ratelimit({
       redis: getRedis(),
-      limiter: Ratelimit.slidingWindow(5, "1 h"),
-      prefix: "rl:audit",
+      limiter: Ratelimit.slidingWindow(10, "1 m"),
+      prefix: "rl:audit:user",
     });
   }
-  return globalForRedis.auditRatelimit;
+  return globalForRedis.userAuditRatelimit;
 }
 
-export const auditRatelimit: Ratelimit = new Proxy({} as Ratelimit, {
-  get(_target, prop) {
-    const instance = getAuditRatelimit();
-    const value = Reflect.get(instance, prop, instance);
-    return typeof value === "function" ? value.bind(instance) : value;
-  },
-});
+/**
+ * Sliding-window burst limiter for guest demo IPs (5 requests per minute).
+ */
+export function getGuestAuditRatelimit(): Ratelimit {
+  if (!globalForRedis.guestAuditRatelimit) {
+    globalForRedis.guestAuditRatelimit = new Ratelimit({
+      redis: getRedis(),
+      limiter: Ratelimit.slidingWindow(5, "1 m"),
+      prefix: "rl:audit:guest",
+    });
+  }
+  return globalForRedis.guestAuditRatelimit;
+}
 
 function getAuditCacheKey(urlHash: string): string {
   return `cache:url:${urlHash}`;
@@ -83,4 +90,35 @@ export async function setCachedAudit(
   await getRedis().set(getAuditCacheKey(urlHash), data, {
     ex: AUDIT_CACHE_TTL_SECONDS,
   });
+}
+
+function getGuestIpKey(fingerprintHash: string): string {
+  return `guest:ip:${fingerprintHash}`;
+}
+
+export async function getGuestIpUsed(fingerprintHash: string): Promise<boolean> {
+  try {
+    const val = await getRedis().get<string | number>(getGuestIpKey(fingerprintHash));
+    return Number(val ?? 0) >= 1;
+  } catch {
+    return false;
+  }
+}
+
+export async function setGuestIpUsed(fingerprintHash: string): Promise<void> {
+  try {
+    await getRedis().set(getGuestIpKey(fingerprintHash), "1", {
+      ex: 60 * 60 * 24 * 30,
+    });
+  } catch {
+    // Non-fatal backup; Neon guest_usage remains authoritative
+  }
+}
+
+export async function clearGuestIpUsed(fingerprintHash: string): Promise<void> {
+  try {
+    await getRedis().del(getGuestIpKey(fingerprintHash));
+  } catch {
+    // Non-fatal rollback cleanup
+  }
 }

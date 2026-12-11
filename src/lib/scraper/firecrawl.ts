@@ -5,8 +5,11 @@ import {
   type ScraperProvider,
 } from "./types";
 
-const FIRECRAWL_API_URL = "https://api.firecrawl.dev/v1/scrape";
+const FIRECRAWL_API_URL = "https://api.firecrawl.dev/v2/scrape";
 const FIRECRAWL_TIMEOUT_MS = 12_000;
+const NATIVE_FETCH_TIMEOUT_MS = 8_000;
+const BROWSER_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const MAX_ABOVE_THE_FOLD_CHARS = 3_500;
 const MAX_NAV_LINKS = 10;
 const MAX_CTAS = 8;
@@ -31,6 +34,7 @@ interface FirecrawlResponse {
   error?: string;
   data?: {
     markdown?: string;
+    html?: string;
     screenshot?: string | null;
     metadata?: FirecrawlMetadata;
   };
@@ -196,6 +200,204 @@ function formatAboveTheFoldText(markdown: string): string {
     .slice(0, MAX_ABOVE_THE_FOLD_CHARS);
 }
 
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_m, code) => {
+      const n = Number(code);
+      return Number.isFinite(n) ? String.fromCharCode(n) : "";
+    });
+}
+
+function stripHtmlTags(html: string): string {
+  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseScrapedPageFromHtml(
+  html: string,
+  normalizedUrl: string,
+  finalUrl: string
+): ScrapedPage {
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const metaDescMatch =
+    html.match(
+      /<meta[^>]+(?:name=["']description["']|property=["']og:description["'])[^>]+content=["']([^"']*)["'][^>]*>/i
+    ) ||
+    html.match(
+      /<meta[^>]+content=["']([^"']*)["'][^>]+(?:name=["']description["']|property=["']og:description["'])[^>]*>/i
+    );
+
+  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  const h1 = h1Match?.[1]
+    ? sanitizeExtractedLine(stripHtmlTags(h1Match[1])) || null
+    : null;
+
+  const rawTitle = titleMatch?.[1]
+    ? stripHtmlTags(titleMatch[1])
+    : h1 || new URL(normalizedUrl).hostname;
+  const title =
+    sanitizeExtractedLine(rawTitle) || new URL(normalizedUrl).hostname;
+
+  const rawMeta = metaDescMatch?.[1] ? decodeHtmlEntities(metaDescMatch[1]) : null;
+  const metaDescription = rawMeta
+    ? sanitizeExtractedLine(rawMeta) || null
+    : null;
+
+  // Extract headings (h1-h3) and visible body copy
+  const cleanedHtml = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, " ");
+
+  const headingMatches = [...cleanedHtml.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)]
+    .map((m) => sanitizeExtractedLine(stripHtmlTags(m[1] ?? "")))
+    .filter(Boolean);
+
+  const bodyMatch = cleanedHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  const bodyText = sanitizeExtractedLine(
+    stripHtmlTags(bodyMatch?.[1] ?? cleanedHtml)
+  );
+
+  const combinedText = [
+    ...headingMatches.slice(0, 6),
+    bodyText,
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, MAX_ABOVE_THE_FOLD_CHARS);
+
+  const ctas: string[] = [];
+  const ctaSeen = new Set<string>();
+  const actionMatches = [
+    ...cleanedHtml.matchAll(/<(?:button|a)\b[^>]*>([\s\S]*?)<\/(?:button|a)>/gi),
+  ];
+  for (const match of actionMatches) {
+    const label = sanitizeExtractedLine(stripHtmlTags(match[1] ?? ""));
+    if (label.length < 2 || label.length > 60 || !CTA_PATTERN.test(label)) {
+      continue;
+    }
+    const key = label.toLowerCase();
+    if (!ctaSeen.has(key)) {
+      ctaSeen.add(key);
+      ctas.push(label);
+      if (ctas.length >= MAX_CTAS) {
+        break;
+      }
+    }
+  }
+
+  const navMatch = cleanedHtml.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/i);
+  const navLinks: string[] = [];
+  const navSeen = new Set<string>();
+  if (navMatch?.[1]) {
+    for (const match of navMatch[1].matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
+      const label = sanitizeExtractedLine(stripHtmlTags(match[1] ?? ""));
+      if (label.length < 2 || label.length > 60) {
+        continue;
+      }
+      const key = label.toLowerCase();
+      if (!navSeen.has(key)) {
+        navSeen.add(key);
+        navLinks.push(label);
+        if (navLinks.length >= MAX_NAV_LINKS) {
+          break;
+        }
+      }
+    }
+  }
+
+  return {
+    url: normalizedUrl,
+    finalUrl,
+    title,
+    metaDescription,
+    h1,
+    aboveTheFoldText: combinedText,
+    ctas,
+    navLinks,
+    screenshotUrl: null,
+    scrapedAt: new Date().toISOString(),
+  };
+}
+
+async function nativeFetchFallback(normalizedUrl: string): Promise<ScrapedPage> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, NATIVE_FETCH_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(normalizedUrl, {
+      method: "GET",
+      headers: {
+        "User-Agent": BROWSER_USER_AGENT,
+        Accept:
+          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      redirect: "follow",
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.name === "AbortError" || error.name === "TimeoutError")
+    ) {
+      throw new ScraperError(
+        "TIMEOUT",
+        `Fallback fetch timed out after ${NATIVE_FETCH_TIMEOUT_MS}ms.`
+      );
+    }
+    throw new ScraperError(
+      "SCRAPE_FAILED",
+      error instanceof Error
+        ? `Fallback fetch failed: ${error.message}`
+        : "Fallback fetch failed."
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (response.status === 403 || response.status === 429) {
+    throw new ScraperError(
+      "BLOCKED_BY_WAF",
+      `Target site blocked fallback fetch with HTTP ${response.status}.`,
+      response.status
+    );
+  }
+
+  if (!response.ok) {
+    throw new ScraperError(
+      "SCRAPE_FAILED",
+      `Target site returned HTTP ${response.status}.`,
+      response.status
+    );
+  }
+
+  const html = await response.text();
+  if (!html || html.trim().length < 50) {
+    throw new ScraperError(
+      "SCRAPE_FAILED",
+      "Target site returned an empty HTML response."
+    );
+  }
+
+  return parseScrapedPageFromHtml(
+    html,
+    normalizedUrl,
+    response.url || normalizedUrl
+  );
+}
+
 export class FirecrawlProvider implements ScraperProvider {
   async scrape(normalizedUrl: string): Promise<ScrapedPage> {
     const controller = new AbortController();
@@ -203,7 +405,7 @@ export class FirecrawlProvider implements ScraperProvider {
       controller.abort();
     }, FIRECRAWL_TIMEOUT_MS);
 
-    let response: Response;
+    let response: Response | null = null;
     try {
       response = await fetch(FIRECRAWL_API_URL, {
         method: "POST",
@@ -213,68 +415,41 @@ export class FirecrawlProvider implements ScraperProvider {
         },
         body: JSON.stringify({
           url: normalizedUrl,
-          formats: ["markdown", "screenshot"],
+          formats: ["markdown", "html"],
           onlyMainContent: false,
         }),
         signal: controller.signal,
       });
     } catch (error) {
-      if (
-        error instanceof Error &&
-        (error.name === "AbortError" || error.name === "TimeoutError")
-      ) {
-        throw new ScraperError(
-          "TIMEOUT",
-          `Scrape request timed out after ${FIRECRAWL_TIMEOUT_MS}ms.`
-        );
-      }
-      throw new ScraperError(
-        "SCRAPE_FAILED",
-        error instanceof Error
-          ? `Firecrawl request failed: ${error.message}`
-          : "Firecrawl request failed."
-      );
+      console.error("[firecrawl] Request error, using native fetch fallback:", error);
+      return nativeFetchFallback(normalizedUrl);
     } finally {
       clearTimeout(timer);
     }
 
-    if (response.status === 403 || response.status === 429) {
-      throw new ScraperError(
-        "BLOCKED_BY_WAF",
-        `Target or scraper blocked with HTTP ${response.status}.`,
-        response.status
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => "");
+      console.error(
+        `[firecrawl] Non-2xx HTTP ${response.status} for ${normalizedUrl}:`,
+        errorBody
       );
+      return nativeFetchFallback(normalizedUrl);
     }
 
     let payload: FirecrawlResponse;
     try {
       payload = (await response.json()) as FirecrawlResponse;
-    } catch {
-      throw new ScraperError(
-        "SCRAPE_FAILED",
-        `Firecrawl returned invalid JSON (HTTP ${response.status}).`,
-        response.status
-      );
+    } catch (error) {
+      console.error("[firecrawl] Invalid JSON response, using fallback:", error);
+      return nativeFetchFallback(normalizedUrl);
     }
 
-    if (!response.ok || !payload.success || !payload.data) {
-      const errorMessage = payload.error ?? `Firecrawl failed with HTTP ${response.status}.`;
-      const targetStatus = payload.data?.metadata?.statusCode;
-      if (
-        targetStatus === 403 ||
-        targetStatus === 429 ||
-        WAF_ERROR_PATTERN.test(errorMessage)
-      ) {
-        throw new ScraperError(
-          "BLOCKED_BY_WAF",
-          errorMessage,
-          targetStatus ?? response.status
-        );
-      }
-      throw new ScraperError("SCRAPE_FAILED", errorMessage, response.status);
+    if (!payload.success || !payload.data) {
+      console.error("[firecrawl] Unsuccessful payload, using fallback:", payload);
+      return nativeFetchFallback(normalizedUrl);
     }
 
-    const { markdown = "", screenshot = null, metadata } = payload.data;
+    const { markdown = "", html = "", screenshot = null, metadata } = payload.data;
     if (
       (metadata?.statusCode === 403 || metadata?.statusCode === 429) &&
       markdown.trim().length < 100
@@ -284,6 +459,12 @@ export class FirecrawlProvider implements ScraperProvider {
         `Target site returned HTTP ${metadata.statusCode}.`,
         metadata.statusCode
       );
+    }
+
+    if (!markdown.trim() && html.trim()) {
+      const finalUrl =
+        metadata?.sourceURL?.trim() || metadata?.url?.trim() || normalizedUrl;
+      return parseScrapedPageFromHtml(html, normalizedUrl, finalUrl);
     }
 
     const h1 = extractFirstH1(markdown);

@@ -2,7 +2,6 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { auth } from "@/auth";
 import {
   DashboardClient,
   type DashboardAuditItem,
@@ -10,13 +9,19 @@ import {
 import { Footer } from "@/components/roaster/Footer";
 import { Navbar } from "@/components/roaster/Navbar";
 import { db } from "@/db";
-import { audits, users } from "@/db/schema";
+import { audits } from "@/db/schema";
 import { normalizeAuditForView } from "@/lib/roast";
+import { getServerAccountUser } from "@/lib/serverAccount";
 
 export const metadata: Metadata = {
-  title: "History — Roaster",
-  description: "Your saved Starter landing page audits and remaining quota.",
+  title: "Dashboard — Roaster",
+  description:
+    "Run live landing page roasts, track your 5 Starter audits, and open saved teardown history.",
 };
+
+interface DashboardPageProps {
+  searchParams: Promise<{ url?: string; verified?: string }>;
+}
 
 function getDomainLabel(normalizedUrl: string): string {
   try {
@@ -34,27 +39,17 @@ function formatReadableDate(dateValue: Date | string): string {
   }).format(new Date(dateValue));
 }
 
-async function DashboardContent() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    redirect("/login?callbackUrl=/dashboard");
-  }
-
-  const [userRow] = await db
-    .select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      image: users.image,
-      auditsUsed: users.auditsUsed,
-      maxAudits: users.maxAudits,
-    })
-    .from(users)
-    .where(eq(users.id, session.user.id))
-    .limit(1);
+async function DashboardContent({ searchParams }: DashboardPageProps) {
+  const [{ url, verified }, userRow] = await Promise.all([
+    searchParams,
+    getServerAccountUser(),
+  ]);
 
   if (!userRow) {
-    redirect("/login?callbackUrl=/dashboard");
+    const callback = url
+      ? `/dashboard?url=${encodeURIComponent(url)}`
+      : "/dashboard";
+    redirect(`/login?callbackUrl=${encodeURIComponent(callback)}`);
   }
 
   const savedAudits = await db
@@ -88,7 +83,12 @@ async function DashboardContent() {
       <Navbar mode="dashboard" initialUser={userRow} />
 
       <main className="relative z-10 flex-1">
-        <DashboardClient initialUser={userRow} audits={items} />
+        <DashboardClient
+          initialUser={userRow}
+          audits={items}
+          initialUrl={url ?? null}
+          justVerified={verified === "1"}
+        />
       </main>
 
       <Footer />
@@ -96,14 +96,14 @@ async function DashboardContent() {
   );
 }
 
-export default function DashboardPage() {
+export default function DashboardPage({ searchParams }: DashboardPageProps) {
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-paper" aria-busy="true" />
       }
     >
-      <DashboardContent />
+      <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
 }

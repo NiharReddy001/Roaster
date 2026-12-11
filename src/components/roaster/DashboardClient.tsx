@@ -1,17 +1,28 @@
 "use client";
 
-import { ArrowRight, Plus, RotateCcw } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Mail,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { Button, buttonStyles } from "@/components/ui/Button";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Stamp } from "@/components/ui/Stamp";
 import { Tag } from "@/components/ui/Tag";
 import { Toast } from "@/components/ui/Toast";
+import { useRoastAudit } from "@/hooks/useRoastAudit";
 import { notifyAccountUpdated, type AccountUser } from "@/lib/account";
 import { cn } from "@/lib/cn";
+import { QuotaModal, type QuotaModalReason } from "./QuotaModal";
+import { RoastLoadingView } from "./RoastLoadingView";
+import { UrlAuditForm } from "./UrlAuditForm";
 
 export interface DashboardAuditItem {
   slug: string;
@@ -24,52 +35,164 @@ export interface DashboardAuditItem {
 interface DashboardClientProps {
   initialUser: AccountUser;
   audits: DashboardAuditItem[];
+  initialUrl?: string | null;
+  justVerified?: boolean;
 }
 
 export function DashboardClient({
   initialUser,
   audits,
+  initialUrl = null,
+  justVerified = false,
 }: DashboardClientProps) {
-  const [auditsUsed, setAuditsUsed] = useState(initialUser.auditsUsed);
-  const [resetting, setResetting] = useState(false);
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const [emailVerified, setEmailVerified] = useState(initialUser.emailVerified);
+  const [resending, setResending] = useState(false);
+  const [checkingVerify, setCheckingVerify] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [quotaModalReason, setQuotaModalReason] =
+    useState<QuotaModalReason | null>(null);
+
+  const {
+    url,
+    setUrl,
+    isLoading,
+    activeStep,
+    submittedDomain,
+    errorMessage,
+    submitAudit,
+    handleCancelAudit,
+  } = useRoastAudit({
+    mode: "dashboard",
+    initialUrl,
+    onQuotaExceeded: (reason) => setQuotaModalReason(reason),
+    onEmailNotVerified: () => setEmailVerified(false),
+  });
 
   const maxAudits = initialUser.maxAudits;
+  const auditsUsed = initialUser.auditsUsed;
   const remaining = Math.max(0, maxAudits - auditsUsed);
   const quotaPercent = Math.min(
     100,
     Math.round((auditsUsed / Math.max(1, maxAudits)) * 100)
   );
+  const formLocked = !emailVerified || remaining === 0;
 
-  async function handleResetQuota() {
-    setResetting(true);
+  function focusRoastForm() {
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 150);
+  }
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!emailVerified) {
+      setToastMessage("Verify your email to unlock 5 Starter roasts.");
+      return;
+    }
+    if (remaining === 0) {
+      setQuotaModalReason("STARTER_QUOTA_EXCEEDED");
+      return;
+    }
+    void submitAudit();
+  }
+
+  async function handleResendVerification() {
+    if (resending) {
+      return;
+    }
+    setResending(true);
     try {
-      const res = await fetch("/api/account/reset-demo-quota", {
+      const res = await fetch("/api/auth/resend-verification", {
         method: "POST",
       });
-      if (res.ok) {
-        setAuditsUsed(0);
+      const data = (await res.json()) as {
+        alreadyVerified?: boolean;
+        message?: string;
+      };
+      if (data.alreadyVerified) {
+        setEmailVerified(true);
         notifyAccountUpdated();
-        setToastMessage("Starter demo quota reset to 5 roasts");
+        router.refresh();
+        setToastMessage("Your email is already verified.");
+      } else if (res.ok) {
+        setToastMessage(
+          "Verification link issued. Check your inbox or local server console."
+        );
       } else {
-        setToastMessage("Unable to reset quota");
+        setToastMessage(data.message ?? "Unable to issue verification link.");
       }
     } catch {
-      setToastMessage("Network error while resetting quota");
+      setToastMessage("Network error while issuing verification link.");
     } finally {
-      setResetting(false);
+      setResending(false);
     }
+  }
+
+  async function handleCheckVerified() {
+    if (checkingVerify) {
+      return;
+    }
+    setCheckingVerify(true);
+    try {
+      const res = await fetch("/api/account/me", { cache: "no-store" });
+      const data = (await res.json()) as { user?: AccountUser | null };
+      if (data.user?.emailVerified) {
+        setEmailVerified(true);
+        notifyAccountUpdated();
+        router.refresh();
+        setToastMessage("Email verified — 5 Starter roasts unlocked!");
+      } else {
+        setToastMessage("Still awaiting email verification.");
+      }
+    } catch {
+      setToastMessage("Unable to refresh account status.");
+    } finally {
+      setCheckingVerify(false);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <RoastLoadingView
+        domain={submittedDomain}
+        activeStep={activeStep}
+        onCancel={handleCancelAudit}
+      />
+    );
   }
 
   return (
     <>
       <div className="mx-auto w-full max-w-[1200px] space-y-10 px-4 py-10 sm:px-6 lg:py-14">
+        {justVerified && emailVerified ? (
+          <Card
+            surface="paper"
+            className="flex flex-wrap items-center gap-3 border-ink bg-mint px-5 py-4"
+          >
+            <CheckCircle2
+              aria-hidden="true"
+              className="h-5 w-5 shrink-0 stroke-[2.5] text-ink"
+            />
+            <p className="font-sans text-[17px] font-bold text-ink">
+              Email verified! Your {maxAudits} Starter roasts are unlocked.
+            </p>
+          </Card>
+        ) : null}
+
         {/* Account & Quota Header Card */}
         <Card surface="card" className="p-6 sm:p-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <Tag tone="sun">STARTER</Tag>
+                <Tag tone={emailVerified ? "mint" : "ember"}>
+                  {emailVerified ? "VERIFIED" : "UNVERIFIED"}
+                </Tag>
                 <span className="font-mono text-[14px] font-bold text-ink">
                   {initialUser.email}
                 </span>
@@ -80,43 +203,24 @@ export function DashboardClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              {auditsUsed > 0 ? (
-                <Button
-                  variant="secondary"
-                  size="md"
-                  disabled={resetting}
-                  onClick={handleResetQuota}
-                  className="w-full sm:w-auto"
-                >
-                  <RotateCcw
-                    aria-hidden="true"
-                    className="h-4 w-4 stroke-[2.5]"
-                  />
-                  <span>
-                    {resetting ? "Resetting..." : "[Demo] Reset 5 roasts"}
-                  </span>
-                </Button>
-              ) : null}
-
-              <Link
-                href="/"
-                className={buttonStyles({
-                  variant: "primary",
-                  size: "md",
-                  className: "w-full sm:w-auto",
-                })}
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={focusRoastForm}
+                className="w-full sm:w-auto"
               >
                 <Plus aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
                 <span>New roast</span>
-              </Link>
+              </Button>
             </div>
           </div>
 
-          {/* Thick Quota Bar reusing ScoreBar styling */}
+          {/* Thick Quota Bar */}
           <div className="mt-6 space-y-2.5 border-t-2 border-ink pt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-[14px] font-bold text-ink">
-                {auditsUsed} of {maxAudits} Starter roasts used
+                {remaining} of {maxAudits} roasts remaining ({auditsUsed} used)
               </span>
               <span
                 className={cn(
@@ -149,94 +253,179 @@ export function DashboardClient({
           </div>
         </Card>
 
-        {/* Saved Audits Grid or Empty State */}
-        {audits.length === 0 ? (
-          <Card surface="paper" className="space-y-5 p-8 text-left sm:p-10">
-            <Tag tone="sun">EMPTY HISTORY</Tag>
-            <h2 className="font-display text-[28px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[34px]">
-              No saved roasts yet.
-            </h2>
-            <p className="max-w-xl text-[18px] leading-[1.6] text-ink">
-              Run your first live landing page audit to see its 4-pillar score,
-              doneness stamp, and copy rewrites saved right here.
-            </p>
-            <div>
-              <Link
-                href="/"
-                className={buttonStyles({
-                  variant: "primary",
-                  size: "lg",
-                  className: "w-full sm:w-auto",
-                })}
+        {/* Verification Lock OR Live Dashboard Roast Workbench */}
+        {!emailVerified ? (
+          <Card surface="sun" className="space-y-5 p-6 sm:p-8">
+            <div className="flex items-center gap-2.5">
+              <Mail aria-hidden="true" className="h-5 w-5 stroke-[2.5] text-ink" />
+              <Tag tone="ember">VERIFICATION REQUIRED</Tag>
+            </div>
+            <div className="space-y-2">
+              <h2 className="font-display text-[28px] font-extrabold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[32px]">
+                Verify your email to unlock 5 roasts
+              </h2>
+              <p className="max-w-2xl text-[17px] leading-[1.6] text-ink">
+                Unverified accounts cannot run live audits. Open the
+                verification link sent to{" "}
+                <span className="font-mono font-bold">{initialUser.email}</span>{" "}
+                (or printed in the server console during local testing), then
+                refresh.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                disabled={resending}
+                onClick={handleResendVerification}
+                className="w-full sm:w-auto"
               >
-                <Plus aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-                <span>Run your first roast</span>
-              </Link>
+                <Mail aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+                <span>
+                  {resending ? "Issuing link..." : "Resend verification link"}
+                </span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled={checkingVerify}
+                onClick={handleCheckVerified}
+                className="w-full sm:w-auto"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className="h-4 w-4 stroke-[2.5]"
+                />
+                <span>
+                  {checkingVerify ? "Checking..." : "I verified — Refresh"}
+                </span>
+              </Button>
             </div>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {audits.map((item) => {
-              const doneness = getDoneness(item.score);
-              return (
-                <Link
-                  key={item.slug}
-                  href={`/r/${item.slug}`}
-                  className="block rounded-card roast-focus-ring"
-                >
-                  <Card
-                    surface="card"
-                    interactive
-                    className="flex h-full flex-col justify-between p-6"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <span
-                          className={cn(
-                            "inline-flex items-baseline rounded-tag border-2 px-3 py-1.5 font-display text-[56px] font-extrabold leading-[0.9] tracking-[-0.04em] tabular-nums shadow-button",
-                            doneness.numeralChipClass
-                          )}
-                        >
-                          {item.score}
-                        </span>
-                        <Stamp score={item.score} size="sm" />
-                      </div>
+          <Card surface="card" className="space-y-4 p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[28px]">
+                Roast a landing page
+              </h2>
+              <span className="font-mono text-[13px] font-bold text-ink">
+                {remaining === 0
+                  ? "QUOTA EXHAUSTED (0/5 LEFT)"
+                  : `${remaining} OF ${maxAudits} AVAILABLE`}
+              </span>
+            </div>
 
-                      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-                        <span className="truncate font-mono text-[15px] font-bold text-ink">
-                          {item.domain}
-                        </span>
-                        <span className="font-mono text-[13px] text-ink">
-                          {item.createdAtLabel}
-                        </span>
-                      </div>
+            <UrlAuditForm
+              idPrefix="dashboard"
+              formRef={formRef}
+              inputRef={inputRef}
+              url={url}
+              onUrlChange={setUrl}
+              onSubmit={handleFormSubmit}
+              disabled={formLocked}
+              errorMessage={errorMessage}
+            />
 
-                      <div className="mt-3">
-                        <ScoreBar score={item.score} height={12} trackBg="paper" />
-                      </div>
-
-                      <p className="mt-4 line-clamp-2 text-[17px] leading-[1.6] text-ink">
-                        {item.verdictText}
-                      </p>
-                    </div>
-
-                    <div className="mt-6 border-t-2 border-ink pt-4">
-                      <span className="inline-flex items-center gap-2 font-sans text-[17px] font-bold text-ink underline decoration-2 underline-offset-4">
-                        <span>Open report</span>
-                        <ArrowRight
-                          aria-hidden="true"
-                          className="h-4 w-4 stroke-[2.5]"
-                        />
-                      </span>
-                    </div>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
+            {remaining === 0 ? (
+              <p className="font-sans text-[16px] font-semibold text-ember">
+                You&apos;ve used all {maxAudits} Starter roasts. All your saved
+                reports below remain permanently accessible.
+              </p>
+            ) : null}
+          </Card>
         )}
+
+        {/* Saved Audits Grid or Empty State */}
+        <section aria-label="Saved roast history" className="space-y-6">
+          <h2 className="font-display text-[28px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[32px]">
+            Saved audit history
+          </h2>
+
+          {audits.length === 0 ? (
+            <Card surface="paper" className="space-y-4 p-8 text-left sm:p-10">
+              <Tag tone="sun">EMPTY HISTORY</Tag>
+              <h3 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[28px]">
+                No saved roasts yet.
+              </h3>
+              <p className="max-w-xl text-[17px] leading-[1.6] text-ink">
+                Paste any public SaaS URL above to generate a four-pillar score,
+                doneness stamp, and three hero copy rewrites saved right here.
+              </p>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {audits.map((item) => {
+                const doneness = getDoneness(item.score);
+                return (
+                  <Link
+                    key={item.slug}
+                    href={`/r/${item.slug}`}
+                    className="block rounded-card roast-focus-ring"
+                  >
+                    <Card
+                      surface="card"
+                      interactive
+                      className="flex h-full flex-col justify-between p-6"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <span
+                            className={cn(
+                              "inline-flex items-baseline rounded-tag border-2 px-3 py-1.5 font-display text-[56px] font-extrabold leading-[0.9] tracking-[-0.04em] tabular-nums shadow-button",
+                              doneness.numeralChipClass
+                            )}
+                          >
+                            {item.score}
+                          </span>
+                          <Stamp score={item.score} size="sm" />
+                        </div>
+
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                          <span className="truncate font-mono text-[15px] font-bold text-ink">
+                            {item.domain}
+                          </span>
+                          <span className="font-mono text-[13px] text-ink">
+                            {item.createdAtLabel}
+                          </span>
+                        </div>
+
+                        <div className="mt-3">
+                          <ScoreBar
+                            score={item.score}
+                            height={12}
+                            trackBg="paper"
+                          />
+                        </div>
+
+                        <p className="mt-4 line-clamp-2 text-[17px] leading-[1.6] text-ink">
+                          {item.verdictText}
+                        </p>
+                      </div>
+
+                      <div className="mt-6 border-t-2 border-ink pt-4">
+                        <span className="inline-flex items-center gap-2 font-sans text-[17px] font-bold text-ink underline decoration-2 underline-offset-4">
+                          <span>Open report</span>
+                          <ArrowRight
+                            aria-hidden="true"
+                            className="h-4 w-4 stroke-[2.5]"
+                          />
+                        </span>
+                      </div>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
 
+      <QuotaModal
+        reason={quotaModalReason}
+        onClose={() => setQuotaModalReason(null)}
+      />
       <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
     </>
   );

@@ -6,7 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
-  History,
+  LayoutDashboard,
   LogOut,
   Sparkles,
 } from "lucide-react";
@@ -19,9 +19,8 @@ import { type AccountUser } from "@/lib/account";
 import { cn } from "@/lib/cn";
 
 interface NavbarProps {
-  mode: "home" | "report" | "auth" | "dashboard";
+  mode: "home" | "demo" | "report" | "auth" | "dashboard";
   slug?: string;
-  onTryDemoClick?: () => void;
   initialUser?: AccountUser | null;
 }
 
@@ -69,28 +68,33 @@ export function BrandMark({
   );
 }
 
-export function Navbar({
-  mode,
-  slug,
-  onTryDemoClick,
-  initialUser,
-}: NavbarProps) {
+export function Navbar({ mode, slug, initialUser }: NavbarProps) {
   const [copied, setCopied] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<AccountUser | null>(initialUser ?? null);
+  const [clientAccount, setClientAccount] = useState<{
+    loaded: boolean;
+    user: AccountUser | null;
+  }>({
+    loaded: false,
+    user: null,
+  });
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const user = clientAccount.loaded ? clientAccount.user : (initialUser ?? null);
+  const accountResolved = initialUser !== undefined || clientAccount.loaded;
 
   const loadAccount = useCallback(async () => {
     try {
       const res = await fetch("/api/account/me", { cache: "no-store" });
       if (!res.ok) {
+        setClientAccount((prev) => ({ ...prev, loaded: true }));
         return;
       }
       const data = (await res.json()) as { user?: AccountUser | null };
-      setUser(data.user ?? null);
+      setClientAccount({ loaded: true, user: data.user ?? null });
     } catch {
-      // Ignore transient network errors
+      setClientAccount((prev) => ({ ...prev, loaded: true }));
     }
   }, []);
 
@@ -148,20 +152,13 @@ export function Navbar({
       const el = document.getElementById("how-it-works");
       if (el) {
         el.scrollIntoView({ behavior: "smooth" });
-        return;
       }
-    }
-  }
-
-  function handleDemoClick() {
-    setMobileOpen(false);
-    if (onTryDemoClick) {
-      onTryDemoClick();
     }
   }
 
   const remaining = user ? Math.max(0, user.maxAudits - user.auditsUsed) : 0;
   const maxAudits = user?.maxAudits ?? 5;
+  const auditAnotherHref = user ? "/dashboard" : "/demo";
 
   return (
     <>
@@ -232,49 +229,30 @@ export function Navbar({
               </Button>
             ) : null}
 
-            {mode === "report" ? (
-              <Link
-                href="/"
-                className={buttonStyles({
-                  variant: "primary",
-                  size: "md",
-                  className: "min-h-[44px] px-3.5 text-[15px]",
-                })}
-              >
-                <span>Audit another page</span>
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-4 w-4 stroke-[2.5]"
-                />
-              </Link>
-            ) : null}
-
-            {onTryDemoClick ? (
-              <Button
-                variant="sun"
-                size="md"
-                onClick={handleDemoClick}
-                className="min-h-[44px] px-3.5 text-[15px]"
-              >
-                <Sparkles aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-                <span>Try free demo</span>
-              </Button>
-            ) : (
-              <Link
-                href="/?demo=1"
-                className={buttonStyles({
-                  variant: "sun",
-                  size: "md",
-                  className: "min-h-[44px] px-3.5 text-[15px]",
-                })}
-              >
-                <Sparkles aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-                <span>Try free demo</span>
-              </Link>
-            )}
-
-            {user ? (
+            {!accountResolved ? (
+              <div
+                aria-hidden="true"
+                className="h-[44px] w-48 rounded-control border-2 border-dashed border-ink/25 bg-skeleton"
+              />
+            ) : user ? (
               <>
+                {mode === "report" ? (
+                  <Link
+                    href={auditAnotherHref}
+                    className={buttonStyles({
+                      variant: "primary",
+                      size: "md",
+                      className: "min-h-[44px] px-3.5 text-[15px]",
+                    })}
+                  >
+                    <span>Audit another page</span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="h-4 w-4 stroke-[2.5]"
+                    />
+                  </Link>
+                ) : null}
+
                 <span
                   aria-label={`${remaining} of ${maxAudits} Starter roasts left`}
                   className={cn(
@@ -293,8 +271,11 @@ export function Navbar({
                     className: "min-h-[44px] bg-paper px-3.5 text-[15px]",
                   })}
                 >
-                  <History aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-                  <span>History</span>
+                  <LayoutDashboard
+                    aria-hidden="true"
+                    className="h-4 w-4 stroke-[2.5]"
+                  />
+                  <span>Dashboard</span>
                 </Link>
 
                 <Button
@@ -309,6 +290,35 @@ export function Navbar({
               </>
             ) : (
               <>
+                {mode === "report" ? (
+                  <Link
+                    href={auditAnotherHref}
+                    className={buttonStyles({
+                      variant: "secondary",
+                      size: "md",
+                      className: "min-h-[44px] px-3.5 text-[15px]",
+                    })}
+                  >
+                    <span>Audit another page</span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="h-4 w-4 stroke-[2.5]"
+                    />
+                  </Link>
+                ) : null}
+
+                <Link
+                  href="/demo"
+                  className={buttonStyles({
+                    variant: "sun",
+                    size: "md",
+                    className: "min-h-[44px] px-3.5 text-[15px]",
+                  })}
+                >
+                  <Sparkles aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+                  <span>Try free demo</span>
+                </Link>
+
                 <Link
                   href="/login"
                   className={buttonStyles({
@@ -382,49 +392,6 @@ export function Navbar({
             className="border-t-2 border-ink bg-paper px-4 py-4 lg:hidden"
           >
             <div className="flex flex-col gap-2.5">
-              {mode === "report" ? (
-                <Link
-                  href="/"
-                  onClick={() => setMobileOpen(false)}
-                  className={buttonStyles({
-                    variant: "primary",
-                    size: "lg",
-                    className: "w-full",
-                  })}
-                >
-                  <span>Audit another page</span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="h-4 w-4 stroke-[2.5]"
-                  />
-                </Link>
-              ) : null}
-
-              {onTryDemoClick ? (
-                <Button
-                  variant="sun"
-                  size="lg"
-                  onClick={handleDemoClick}
-                  className="w-full"
-                >
-                  <Sparkles aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-                  <span>Try free demo</span>
-                </Button>
-              ) : (
-                <Link
-                  href="/?demo=1"
-                  onClick={() => setMobileOpen(false)}
-                  className={buttonStyles({
-                    variant: "sun",
-                    size: "lg",
-                    className: "w-full",
-                  })}
-                >
-                  <Sparkles aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-                  <span>Try free demo</span>
-                </Link>
-              )}
-
               <Link
                 href="/#how-it-works"
                 onClick={handleMethodologyClick}
@@ -457,13 +424,16 @@ export function Navbar({
                     href="/dashboard"
                     onClick={() => setMobileOpen(false)}
                     className={buttonStyles({
-                      variant: "secondary",
+                      variant: "primary",
                       size: "lg",
                       className: "w-full",
                     })}
                   >
-                    <History aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-                    <span>History</span>
+                    <LayoutDashboard
+                      aria-hidden="true"
+                      className="h-4 w-4 stroke-[2.5]"
+                    />
+                    <span>Dashboard</span>
                   </Link>
 
                   <Button
@@ -480,30 +450,45 @@ export function Navbar({
                   </Button>
                 </>
               ) : (
-                <div className="grid grid-cols-2 gap-2.5">
+                <>
                   <Link
-                    href="/login"
+                    href="/demo"
                     onClick={() => setMobileOpen(false)}
                     className={buttonStyles({
-                      variant: "secondary",
+                      variant: "sun",
                       size: "lg",
                       className: "w-full",
                     })}
                   >
-                    Log in
+                    <Sparkles aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+                    <span>Try free demo</span>
                   </Link>
-                  <Link
-                    href="/signup"
-                    onClick={() => setMobileOpen(false)}
-                    className={buttonStyles({
-                      variant: "primary",
-                      size: "lg",
-                      className: "w-full",
-                    })}
-                  >
-                    Sign up
-                  </Link>
-                </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileOpen(false)}
+                      className={buttonStyles({
+                        variant: "secondary",
+                        size: "lg",
+                        className: "w-full",
+                      })}
+                    >
+                      Log in
+                    </Link>
+                    <Link
+                      href="/signup"
+                      onClick={() => setMobileOpen(false)}
+                      className={buttonStyles({
+                        variant: "primary",
+                        size: "lg",
+                        className: "w-full",
+                      })}
+                    >
+                      Sign up
+                    </Link>
+                  </div>
+                </>
               )}
             </div>
           </nav>

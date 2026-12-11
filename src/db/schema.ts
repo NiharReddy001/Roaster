@@ -103,8 +103,22 @@ export const guestUsage = pgTable("guest_usage", {
     .notNull(),
 }).enableRLS();
 
+export const verificationTokens = pgTable(
+  "verification_tokens",
+  {
+    identifier: text("identifier").notNull(),
+    token: text("token").notNull(),
+    expires: timestamp("expires", {
+      mode: "date",
+      withTimezone: true,
+    }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.identifier, table.token] })]
+).enableRLS();
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Audit = typeof audits.$inferSelect;
 export type NewAudit = typeof audits.$inferInsert;
 export type GuestUsage = typeof guestUsage.$inferSelect;
+export type VerificationToken = typeof verificationTokens.$inferSelect;

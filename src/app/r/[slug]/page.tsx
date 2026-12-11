@@ -18,6 +18,7 @@ import { audits } from "@/db/schema";
 import { cn } from "@/lib/cn";
 import { normalizeAuditForView } from "@/lib/roast";
 import { sanitizeCtaList, sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
+import { getServerAccountUser } from "@/lib/serverAccount";
 import ReportLoading from "./loading";
 
 interface ReportPageProps {
@@ -127,7 +128,10 @@ export async function generateMetadata({
 
 async function ReportContent({ params }: ReportPageProps) {
   const { slug } = await params;
-  const audit = await getCompletedAuditBySlug(slug);
+  const [audit, initialUser] = await Promise.all([
+    getCompletedAuditBySlug(slug),
+    getServerAccountUser(),
+  ]);
 
   if (!audit || !audit.auditResult) {
     notFound();
@@ -153,7 +157,7 @@ async function ReportContent({ params }: ReportPageProps) {
 
   return (
     <div className="relative flex min-h-screen flex-col bg-paper text-ink">
-      <Navbar mode="report" slug={audit.slug} />
+      <Navbar mode="report" slug={audit.slug} initialUser={initialUser} />
 
       <main className="relative z-10 flex-1">
         {/* Full-Width Score Hero Band Coloured by Doneness */}

@@ -1,6 +1,6 @@
 import { google } from "@ai-sdk/google";
 import { Output, streamText } from "ai";
-import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { getDoneness } from "@/components/ui/doneness";
@@ -9,11 +9,16 @@ import { audits, guestUsage, users } from "@/db/schema";
 import { buildAuditUserPrompt, CRO_SYSTEM_PROMPT } from "@/lib/ai/prompt";
 import { auditResultSchema } from "@/lib/ai/schema";
 import { env } from "@/lib/env";
+import { resolveGuestIpFingerprint } from "@/lib/guest";
 import {
-  buildGuestSetCookieHeader,
-  resolveGuestFingerprint,
-} from "@/lib/guest";
-import { auditRatelimit, getCachedAudit, setCachedAudit } from "@/lib/redis";
+  clearGuestIpUsed,
+  getCachedAudit,
+  getGuestAuditRatelimit,
+  getGuestIpUsed,
+  getUserAuditRatelimit,
+  setCachedAudit,
+  setGuestIpUsed,
+} from "@/lib/redis";
 import {
   scrapeLandingPage,
   ScraperError,
@@ -27,19 +32,56 @@ export const maxDuration = 60;
 
 const auditRequestSchema = z.object({
   url: z.string().trim().min(1, "URL is required."),
+  mode: z.enum(["demo", "dashboard"]).optional(),
   forceRefresh: z.boolean().optional().default(false),
 });
 
-function getClientIp(request: Request): string {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    const firstIp = forwardedFor.split(",")[0]?.trim();
-    if (firstIp) {
-      return firstIp;
+const HIGH_DEMAND_ERROR_MESSAGE =
+  "AI model is temporarily experiencing high demand (503). No roast credit was used — click Roast to try again.";
+
+const GEMINI_MODEL_CHAIN = Array.from(
+  new Set([
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+  ])
+);
+
+function isRetryableAiError(error: unknown): boolean {
+  if (typeof error === "object" && error !== null) {
+    const errObj = error as {
+      statusCode?: unknown;
+      isRetryable?: unknown;
+      name?: unknown;
+      message?: unknown;
+    };
+    if (errObj.statusCode === 503 || errObj.statusCode === 429) {
+      return true;
+    }
+    if (errObj.isRetryable === true) {
+      return true;
+    }
+    if (errObj.name === "AI_StreamProviderError") {
+      return true;
+    }
+    if (
+      typeof errObj.message === "string" &&
+      /\b(503|429)\b|high demand|overloaded|unavailable|rate limit/i.test(
+        errObj.message
+      )
+    ) {
+      return true;
     }
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  return realIp || "127.0.0.1";
+  if (
+    error instanceof Error &&
+    /\b(503|429)\b|high demand|overloaded|unavailable|rate limit/i.test(
+      error.message
+    )
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function formatAiErrorMessage(error: unknown): string {
@@ -72,8 +114,8 @@ function mapScraperErrorStatus(code: ScraperErrorCode): number {
 }
 
 /**
- * Ensure a Redis-cached non-preset audit is recorded on the signed-in user's
- * dashboard history without charging their Starter audit quota.
+ * Ensures a Redis-cached non-preset audit appears in the signed-in user's
+ * dashboard history using their already-reserved quota slot.
  */
 async function ensureCachedAuditForUser(
   cachedSlug: string,
@@ -123,16 +165,6 @@ async function ensureCachedAuditForUser(
 
     if (cachedRow.userId === userId) {
       return cachedRow.slug;
-    }
-
-    const [userExists] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-
-    if (!userExists) {
-      return cachedSlug;
     }
 
     if (cachedRow.userId === null && !cachedRow.isPreset) {
@@ -192,83 +224,28 @@ export async function POST(request: Request) {
     );
   }
 
-  const { url: rawUrl, forceRefresh } = parsedBody.data;
+  const { url: rawUrl, mode, forceRefresh } = parsedBody.data;
 
-  let normalizedUrl: string;
-  try {
-    normalizedUrl = normalizeUrl(rawUrl);
-  } catch (err) {
-    return Response.json(
-      {
-        error: "INVALID_URL",
-        message: err instanceof Error ? err.message : "Invalid URL.",
-      },
-      { status: 400 }
-    );
-  }
-
-  const urlHash = hashUrl(normalizedUrl);
-
-  // Preset & Cache Checks run before rate limiting so cached/preset hits never consume quota.
-  const [preset] = await db
-    .select({ slug: audits.slug })
-    .from(audits)
-    .where(
-      and(
-        eq(audits.normalizedUrl, normalizedUrl),
-        eq(audits.isPreset, true),
-        eq(audits.status, "completed")
-      )
-    )
-    .limit(1);
-
-  if (preset) {
-    return Response.json({ cached: true, slug: preset.slug }, { status: 200 });
-  }
-
+  // Authentication & mode gate
   const session = await auth();
   const userId = session?.user?.id ?? null;
 
-  if (!forceRefresh) {
-    const cached = await getCachedAudit(urlHash);
-    if (cached) {
-      if (userId) {
-        const linkedSlug = await ensureCachedAuditForUser(
-          cached.slug,
-          urlHash,
-          normalizedUrl,
-          userId
-        );
-        return Response.json(
-          { cached: true, slug: linkedSlug },
-          { status: 200 }
-        );
-      }
-      return Response.json({ cached: true, slug: cached.slug }, { status: 200 });
-    }
-  }
-
-  // Rate-limit gate
-  const clientIp = getClientIp(request);
-  const { success: withinLimit } = await auditRatelimit.limit(clientIp);
-  if (!withinLimit) {
+  if (!userId && mode !== "demo") {
     return Response.json(
       {
-        error: "RATE_LIMITED",
-        message: "Hourly audit limit reached. Try a preset or check back shortly.",
+        code: "UNAUTHORIZED",
+        error: "UNAUTHORIZED",
+        message: "Log in or use Demo Mode (/demo) to roast a landing page.",
       },
-      { status: 429 }
+      { status: 401 }
     );
   }
-
-  // Quota gate: Logged-in Starter (5) vs Guest (1)
-  const guest = userId ? null : resolveGuestFingerprint(request, clientIp);
 
   if (userId) {
     const [userRow] = await db
       .select({
-        auditsUsed: users.auditsUsed,
-        maxAudits: users.maxAudits,
+        id: users.id,
+        emailVerified: users.emailVerified,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -285,7 +262,108 @@ export async function POST(request: Request) {
       );
     }
 
-    if (userRow.auditsUsed >= userRow.maxAudits) {
+    if (!userRow.emailVerified) {
+      return Response.json(
+        {
+          code: "EMAIL_NOT_VERIFIED",
+          error: "EMAIL_NOT_VERIFIED",
+          message: "Verify your email to unlock 5 Starter roasts.",
+        },
+        { status: 403 }
+      );
+    }
+  }
+
+  let normalizedUrl: string;
+  try {
+    normalizedUrl = normalizeUrl(rawUrl);
+  } catch (err) {
+    return Response.json(
+      {
+        error: "INVALID_URL",
+        message: err instanceof Error ? err.message : "Invalid URL.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const urlHash = hashUrl(normalizedUrl);
+
+  // Only the 3 static preset sample pages are free read-only views
+  const [preset] = await db
+    .select({ slug: audits.slug })
+    .from(audits)
+    .where(
+      and(
+        eq(audits.normalizedUrl, normalizedUrl),
+        eq(audits.isPreset, true),
+        eq(audits.status, "completed")
+      )
+    )
+    .limit(1);
+
+  if (preset) {
+    return Response.json({ cached: true, slug: preset.slug }, { status: 200 });
+  }
+
+  // Burst rate-limit gate (separate keys for signed-in users vs guest IPs)
+  const { normalizedIp, fingerprintHash } = resolveGuestIpFingerprint(request);
+  const { success: withinLimit } = userId
+    ? await getUserAuditRatelimit().limit(`user:${userId}`)
+    : await getGuestAuditRatelimit().limit(`guest:${normalizedIp}`);
+  if (!withinLimit) {
+    return Response.json(
+      {
+        error: "Too many requests — wait a few seconds and retry.",
+        message: "Too many requests — wait a few seconds and retry.",
+      },
+      { status: 429 }
+    );
+  }
+
+  // Atomic quota reservation BEFORE Redis cache check & BEFORE Firecrawl/Gemini
+  let quotaReleased = false;
+  let reportCompleted = false;
+
+  async function releaseReservedQuota(): Promise<void> {
+    if (quotaReleased || reportCompleted) {
+      return;
+    }
+    quotaReleased = true;
+    try {
+      if (userId) {
+        await db
+          .update(users)
+          .set({ auditsUsed: sql`GREATEST(${users.auditsUsed} - 1, 0)` })
+          .where(eq(users.id, userId));
+      } else {
+        await db
+          .update(guestUsage)
+          .set({
+            auditsCount: sql`GREATEST(${guestUsage.auditsCount} - 1, 0)`,
+          })
+          .where(eq(guestUsage.fingerprintHash, fingerprintHash));
+        await clearGuestIpUsed(fingerprintHash);
+      }
+    } catch (rollbackErr) {
+      console.error("[audit] Failed to release reserved quota:", rollbackErr);
+    }
+  }
+
+  if (userId) {
+    const [reservedUser] = await db
+      .update(users)
+      .set({ auditsUsed: sql`${users.auditsUsed} + 1` })
+      .where(
+        and(
+          eq(users.id, userId),
+          isNotNull(users.emailVerified),
+          lt(users.auditsUsed, users.maxAudits)
+        )
+      )
+      .returning({ auditsUsed: users.auditsUsed });
+
+    if (!reservedUser) {
       return Response.json(
         {
           code: "STARTER_QUOTA_EXCEEDED",
@@ -295,23 +373,71 @@ export async function POST(request: Request) {
         { status: 402 }
       );
     }
-  } else if (guest) {
-    const [guestRow] = await db
-      .select({ auditsCount: guestUsage.auditsCount })
-      .from(guestUsage)
-      .where(eq(guestUsage.fingerprintHash, guest.fingerprintHash))
-      .limit(1);
-
-    if (guestRow && guestRow.auditsCount >= 1) {
+  } else {
+    const redisLocked = await getGuestIpUsed(fingerprintHash);
+    if (redisLocked) {
       return Response.json(
         {
           code: "GUEST_QUOTA_EXCEEDED",
           error: "GUEST_QUOTA_EXCEEDED",
           message:
-            "You've used your 1 free guest roast. Create a free Starter account for 5 more.",
+            "You've used your 1 free guest roast. Sign up & verify your account for 5 roasts.",
         },
         { status: 402 }
       );
+    }
+
+    const [reservedGuest] = await db
+      .insert(guestUsage)
+      .values({
+        fingerprintHash,
+        auditsCount: 1,
+        lastUsedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: guestUsage.fingerprintHash,
+        set: {
+          auditsCount: sql`${guestUsage.auditsCount} + 1`,
+          lastUsedAt: new Date(),
+        },
+        setWhere: lt(guestUsage.auditsCount, 1),
+      })
+      .returning({ auditsCount: guestUsage.auditsCount });
+
+    if (!reservedGuest) {
+      await setGuestIpUsed(fingerprintHash);
+      return Response.json(
+        {
+          code: "GUEST_QUOTA_EXCEEDED",
+          error: "GUEST_QUOTA_EXCEEDED",
+          message:
+            "You've used your 1 free guest roast. Sign up & verify your account for 5 roasts.",
+        },
+        { status: 402 }
+      );
+    }
+
+    await setGuestIpUsed(fingerprintHash);
+  }
+
+  // Non-preset Redis cache check runs AFTER quota reservation
+  if (!forceRefresh) {
+    const cached = await getCachedAudit(urlHash);
+    if (cached) {
+      reportCompleted = true;
+      if (userId) {
+        const linkedSlug = await ensureCachedAuditForUser(
+          cached.slug,
+          urlHash,
+          normalizedUrl,
+          userId
+        );
+        return Response.json(
+          { cached: true, slug: linkedSlug },
+          { status: 200 }
+        );
+      }
+      return Response.json({ cached: true, slug: cached.slug }, { status: 200 });
     }
   }
 
@@ -320,6 +446,7 @@ export async function POST(request: Request) {
   try {
     scraped = await scrapeLandingPage(normalizedUrl);
   } catch (err) {
+    await releaseReservedQuota();
     if (err instanceof ScraperError) {
       return Response.json(
         { error: err.code, message: err.message },
@@ -339,108 +466,143 @@ export async function POST(request: Request) {
   }
 
   // Validate AI credentials before opening the stream
-  void env.GOOGLE_GENERATIVE_AI_API_KEY;
+  try {
+    void env.GOOGLE_GENERATIVE_AI_API_KEY;
+  } catch (err) {
+    await releaseReservedQuota();
+    return Response.json(
+      {
+        error: "INTERNAL_ERROR",
+        message:
+          err instanceof Error ? err.message : "AI configuration is missing.",
+      },
+      { status: 500 }
+    );
+  }
 
   const slug = generateAuditSlug(normalizedUrl);
 
-  const result = streamText({
-    model: google("gemini-3.5-flash-lite"),
-    output: Output.object({ schema: auditResultSchema }),
-    system: CRO_SYSTEM_PROMPT,
-    prompt: buildAuditUserPrompt(scraped),
-    onFinish: async ({ output }) => {
-      if (!output) {
-        return;
-      }
-
-      try {
-        const verdictLabel = getDoneness(output.overallScore).label;
-
-        await db.insert(audits).values({
-          slug,
-          userId,
-          targetUrl: rawUrl,
-          normalizedUrl,
-          urlHash,
-          status: "completed",
-          overallScore: output.overallScore,
-          verdict: verdictLabel,
-          scrapedData: scraped,
-          auditResult: output,
-          isPreset: false,
-        });
-
-        if (userId) {
-          await db
-            .update(users)
-            .set({ auditsUsed: sql`${users.auditsUsed} + 1` })
-            .where(and(eq(users.id, userId), lt(users.auditsUsed, users.maxAudits)));
-        } else if (guest) {
-          await db
-            .insert(guestUsage)
-            .values({
-              fingerprintHash: guest.fingerprintHash,
-              auditsCount: 1,
-              lastUsedAt: new Date(),
-            })
-            .onConflictDoUpdate({
-              target: guestUsage.fingerprintHash,
-              set: {
-                auditsCount: sql`${guestUsage.auditsCount} + 1`,
-                lastUsedAt: new Date(),
-              },
-            });
+  async function openModelStream(modelId: string) {
+    const result = streamText({
+      model: google(modelId),
+      output: Output.object({ schema: auditResultSchema }),
+      system: CRO_SYSTEM_PROMPT,
+      prompt: buildAuditUserPrompt(scraped),
+      onFinish: async ({ output }) => {
+        if (!output) {
+          await releaseReservedQuota();
+          return;
         }
 
-        await setCachedAudit(urlHash, {
-          slug,
-          createdAt: new Date().toISOString(),
-        });
-      } catch (err) {
-        console.error("[audit] Failed to persist completed audit:", err);
-      }
-    },
-  });
+        try {
+          const verdictLabel = getDoneness(output.overallScore).label;
 
-  const iterator = result.fullStream[Symbol.asyncIterator]();
-  let bufferedFirstText: string | null = null;
+          await db.insert(audits).values({
+            slug,
+            userId,
+            targetUrl: rawUrl,
+            normalizedUrl,
+            urlHash,
+            status: "completed",
+            overallScore: output.overallScore,
+            verdict: verdictLabel,
+            scrapedData: scraped,
+            auditResult: output,
+            isPreset: false,
+          });
 
-  try {
-    while (true) {
-      const next = await iterator.next();
-      if (next.done) {
-        break;
+          reportCompleted = true;
+
+          await setCachedAudit(urlHash, {
+            slug,
+            createdAt: new Date().toISOString(),
+          });
+        } catch (err) {
+          console.error("[audit] Failed to persist completed audit:", err);
+          await releaseReservedQuota();
+        }
+      },
+    });
+
+    const iter = result.fullStream[Symbol.asyncIterator]();
+    let firstDelta: string | null = null;
+
+    try {
+      while (true) {
+        const next = await iter.next();
+        if (next.done) {
+          break;
+        }
+        const part = next.value;
+        if (part.type === "text-delta") {
+          firstDelta = part.text;
+          break;
+        }
+        if (part.type === "error") {
+          await iter.return?.();
+          throw part.error;
+        }
       }
-      const part = next.value;
-      if (part.type === "text-delta") {
-        bufferedFirstText = part.text;
-        break;
-      }
-      if (part.type === "error") {
-        await iterator.return?.();
-        return Response.json(
-          { error: "STREAM_FAILED", message: formatAiErrorMessage(part.error) },
-          { status: 502 }
-        );
-      }
+    } catch (err) {
+      await iter.return?.();
+      throw err;
     }
-  } catch (err) {
-    await iterator.return?.();
-    return Response.json(
-      { error: "STREAM_FAILED", message: formatAiErrorMessage(err) },
-      { status: 502 }
-    );
+
+    if (firstDelta === null) {
+      throw new Error("AI model returned an empty audit stream.");
+    }
+
+    return { iterator: iter, bufferedFirstText: firstDelta };
   }
 
-  if (bufferedFirstText === null) {
+  let activeStream: Awaited<ReturnType<typeof openModelStream>> | null = null;
+  let lastError: unknown = null;
+
+  for (let i = 0; i < GEMINI_MODEL_CHAIN.length; i++) {
+    const modelId = GEMINI_MODEL_CHAIN[i]!;
+    const maxAttempts = i === 0 ? 2 : 1;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        activeStream = await openModelStream(modelId);
+        break;
+      } catch (err) {
+        lastError = err;
+        const retryable = isRetryableAiError(err);
+        console.error(
+          `[audit] Model ${modelId} attempt ${attempt}/${maxAttempts} failed:`,
+          err
+        );
+        if (retryable && attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          continue;
+        }
+        if (!retryable) {
+          break;
+        }
+      }
+    }
+
+    if (activeStream || (lastError && !isRetryableAiError(lastError))) {
+      break;
+    }
+  }
+
+  if (!activeStream) {
+    await releaseReservedQuota();
+    const retryable = isRetryableAiError(lastError);
     return Response.json(
       {
         error: "STREAM_FAILED",
-        message: "AI model returned an empty audit stream.",
+        message: retryable
+          ? HIGH_DEMAND_ERROR_MESSAGE
+          : formatAiErrorMessage(lastError),
       },
-      { status: 502 }
+      { status: retryable ? 503 : 502 }
     );
   }
+
+  const { iterator, bufferedFirstText } = activeStream;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -456,9 +618,12 @@ export async function POST(request: Request) {
           if (part.type === "text-delta") {
             streamController.enqueue(encoder.encode(part.text));
           } else if (part.type === "error") {
+            await releaseReservedQuota();
             const errPayload = JSON.stringify({
               error: "STREAM_FAILED",
-              message: formatAiErrorMessage(part.error),
+              message: isRetryableAiError(part.error)
+                ? HIGH_DEMAND_ERROR_MESSAGE
+                : formatAiErrorMessage(part.error),
             });
             streamController.enqueue(
               encoder.encode(`\n__STREAM_ERROR__:${errPayload}\n`)
@@ -468,9 +633,12 @@ export async function POST(request: Request) {
         }
         streamController.close();
       } catch (err) {
+        await releaseReservedQuota();
         const errPayload = JSON.stringify({
           error: "STREAM_FAILED",
-          message: formatAiErrorMessage(err),
+          message: isRetryableAiError(err)
+            ? HIGH_DEMAND_ERROR_MESSAGE
+            : formatAiErrorMessage(err),
         });
         streamController.enqueue(
           encoder.encode(`\n__STREAM_ERROR__:${errPayload}\n`)
@@ -480,6 +648,7 @@ export async function POST(request: Request) {
     },
     async cancel() {
       await iterator.return?.();
+      await releaseReservedQuota();
     },
   });
 
@@ -488,13 +657,6 @@ export async function POST(request: Request) {
     "X-Audit-Slug": slug,
     "Cache-Control": "no-store",
   });
-
-  if (guest) {
-    responseHeaders.set(
-      "Set-Cookie",
-      buildGuestSetCookieHeader(guest.signedToken)
-    );
-  }
 
   return new Response(stream, {
     status: 200,

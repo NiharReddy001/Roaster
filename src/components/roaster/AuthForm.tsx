@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -56,13 +56,19 @@ export function AuthForm({ mode }: AuthFormProps) {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const urlErrorCode = searchParams.get("error");
+  const isVerifiedSuccess = searchParams.get("verified") === "1";
+  const verifyError = searchParams.get("verifyError");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
-    urlErrorCode ? AUTH_ERROR_COPY[urlErrorCode] ?? AUTH_ERROR_COPY.Default : null
+    verifyError === "invalid"
+      ? "That verification link is invalid or expired. Log in to request a new one."
+      : urlErrorCode
+        ? AUTH_ERROR_COPY[urlErrorCode] ?? AUTH_ERROR_COPY.Default
+        : null
   );
 
   const isSignup = mode === "signup";
@@ -150,10 +156,23 @@ export function AuthForm({ mode }: AuthFormProps) {
           </h1>
           <p className="text-[17px] leading-[1.55] text-ink">
             {isSignup
-              ? "Get 5 free live landing page roasts and saved history."
-              : "Log in to view your saved roasts and remaining Starter quota."}
+              ? "Sign up and verify your email to unlock 5 free live landing page roasts."
+              : "Log in to roast pages in your dashboard and view saved teardown history."}
           </p>
         </div>
+
+        {isVerifiedSuccess ? (
+          <div
+            role="status"
+            className="mt-5 flex items-start gap-3 rounded-control border-2 border-ink bg-mint px-4 py-3 text-[15px] font-bold text-ink shadow-button"
+          >
+            <CheckCircle2
+              aria-hidden="true"
+              className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.5] text-ink"
+            />
+            <span>Email verified! Log in below to use your 5 Starter roasts.</span>
+          </div>
+        ) : null}
 
         <div className="mt-6">
           <Button

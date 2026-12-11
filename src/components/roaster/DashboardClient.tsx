@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Mail,
-  Plus,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
@@ -30,6 +29,7 @@ export interface DashboardAuditItem {
   score: number;
   verdictText: string;
   createdAtLabel: string;
+  isCachedFree?: boolean;
 }
 
 interface DashboardClientProps {
@@ -52,6 +52,7 @@ export function DashboardClient({
   const [emailVerified, setEmailVerified] = useState(initialUser.emailVerified);
   const [resending, setResending] = useState(false);
   const [checkingVerify, setCheckingVerify] = useState(false);
+  const [openingSlug, setOpeningSlug] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [quotaModalReason, setQuotaModalReason] =
     useState<QuotaModalReason | null>(null);
@@ -80,13 +81,6 @@ export function DashboardClient({
     Math.round((auditsUsed / Math.max(1, maxAudits)) * 100)
   );
   const formLocked = !emailVerified || remaining === 0;
-
-  function focusRoastForm() {
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(() => {
-      inputRef.current?.focus();
-    }, 150);
-  }
 
   function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,7 +162,7 @@ export function DashboardClient({
 
   return (
     <>
-      <div className="mx-auto w-full max-w-[1200px] space-y-10 px-4 py-10 sm:px-6 lg:py-14">
+      <div className="space-y-10">
         {justVerified && emailVerified ? (
           <Card
             surface="paper"
@@ -185,7 +179,7 @@ export function DashboardClient({
         ) : null}
 
         {/* Account & Quota Header Card */}
-        <Card surface="card" className="p-6 sm:p-8">
+        <Card surface="paper" className="p-6 sm:p-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -197,22 +191,9 @@ export function DashboardClient({
                   {initialUser.email}
                 </span>
               </div>
-              <h1 className="font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[42px]">
+              <h2 className="font-display text-[28px] font-extrabold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[36px]">
                 {initialUser.name ? `${initialUser.name}'s roasts` : "Your roasts"}
-              </h1>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                onClick={focusRoastForm}
-                className="w-full sm:w-auto"
-              >
-                <Plus aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-                <span>New roast</span>
-              </Button>
+              </h2>
             </div>
           </div>
 
@@ -220,7 +201,8 @@ export function DashboardClient({
           <div className="mt-6 space-y-2.5 border-t-2 border-ink pt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-[14px] font-bold text-ink">
-                {remaining} of {maxAudits} roasts remaining ({auditsUsed} used)
+                {remaining} of {maxAudits} Starter roasts remaining ({auditsUsed}{" "}
+                used)
               </span>
               <span
                 className={cn(
@@ -358,22 +340,37 @@ export function DashboardClient({
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {audits.map((item) => {
                 const doneness = getDoneness(item.score);
+                const isOpening = openingSlug === item.slug;
                 return (
                   <Link
                     key={item.slug}
                     href={`/r/${item.slug}`}
-                    className="block rounded-card roast-focus-ring"
+                    prefetch={true}
+                    aria-disabled={openingSlug !== null || undefined}
+                    onClick={(event) => {
+                      if (openingSlug !== null) {
+                        event.preventDefault();
+                        return;
+                      }
+                      setOpeningSlug(item.slug);
+                    }}
+                    className={cn(
+                      "block rounded-[4px] roast-focus-ring",
+                      openingSlug !== null &&
+                        !isOpening &&
+                        "pointer-events-none opacity-70"
+                    )}
                   >
                     <Card
-                      surface="card"
+                      surface="paper"
                       interactive
-                      className="flex h-full flex-col justify-between p-6"
+                      className="flex h-full flex-col justify-between bg-card/85 p-6 hover:bg-card"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-3">
                           <span
                             className={cn(
-                              "inline-flex items-baseline rounded-tag border-2 px-3 py-1.5 font-display text-[56px] font-extrabold leading-[0.9] tracking-[-0.04em] tabular-nums shadow-button",
+                              "inline-flex -rotate-[2deg] items-baseline rounded-tag border-2 px-3 py-1.5 font-display text-[56px] font-extrabold leading-[0.9] tracking-[-0.04em] tabular-nums shadow-none",
                               doneness.numeralChipClass
                             )}
                           >
@@ -386,9 +383,16 @@ export function DashboardClient({
                           <span className="truncate font-mono text-[15px] font-bold text-ink">
                             {item.domain}
                           </span>
-                          <span className="font-mono text-[13px] text-ink">
-                            {item.createdAtLabel}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {item.isCachedFree ? (
+                              <span className="rounded-[2px] border border-[#111111] bg-[#FAF5EB] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#111111]">
+                                CACHED · FREE
+                              </span>
+                            ) : null}
+                            <span className="font-mono text-[12px] text-ink">
+                              {item.createdAtLabel}
+                            </span>
+                          </div>
                         </div>
 
                         <div className="mt-3">
@@ -406,7 +410,7 @@ export function DashboardClient({
 
                       <div className="mt-6 border-t-2 border-ink pt-4">
                         <span className="inline-flex items-center gap-2 font-sans text-[17px] font-bold text-ink underline decoration-2 underline-offset-4">
-                          <span>Open report</span>
+                          <span>{isOpening ? "Opening…" : "Open report"}</span>
                           <ArrowRight
                             aria-hidden="true"
                             className="h-4 w-4 stroke-[2.5]"

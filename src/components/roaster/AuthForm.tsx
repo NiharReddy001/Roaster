@@ -6,9 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
-import { Stamp } from "@/components/ui/Stamp";
 import { notifyAccountUpdated } from "@/lib/account";
 
 interface AuthFormProps {
@@ -63,6 +61,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [isGooglePending, setIsGooglePending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
     verifyError === "invalid"
       ? "That verification link is invalid or expired. Log in to request a new one."
@@ -72,10 +71,11 @@ export function AuthForm({ mode }: AuthFormProps) {
   );
 
   const isSignup = mode === "signup";
+  const isBusy = submitting || isGooglePending;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) {
+    if (isBusy) {
       return;
     }
 
@@ -144,27 +144,27 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <div className="relative mx-auto w-full max-w-[460px]">
-      <div className="relative z-20 -mb-3 flex justify-end pr-3">
-        <Stamp score={55} label="STARTER · 5 FREE ROASTS" variant="outline" rotate="6deg" size="sm" />
+    <div className="w-full max-w-[460px] overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)]">
+      <div className="border-b-2 border-[#111111] bg-sun px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
+        STARTER ACCOUNT · 5 FREE ROASTS
       </div>
 
-      <Card surface="card" className="relative z-10 p-6 sm:p-8">
-        <div className="space-y-2">
-          <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink sm:text-[36px]">
+      <div className="p-6 sm:p-7">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-[30px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[34px]">
             {isSignup ? "Create Starter account" : "Welcome back"}
           </h1>
-          <p className="text-[17px] leading-[1.55] text-ink">
+          <p className="text-[16px] leading-[1.5] text-ink">
             {isSignup
-              ? "Sign up and verify your email to unlock 5 free live landing page roasts."
-              : "Log in to roast pages in your dashboard and view saved teardown history."}
+              ? "Sign up and verify your email to unlock 5 free live roasts."
+              : "Log in to roast pages in your dashboard and view saved history."}
           </p>
         </div>
 
         {isVerifiedSuccess ? (
           <div
             role="status"
-            className="mt-5 flex items-start gap-3 rounded-control border-2 border-ink bg-mint px-4 py-3 text-[15px] font-bold text-ink shadow-button"
+            className="mt-4 flex items-start gap-3 rounded-control border-2 border-ink bg-mint px-4 py-3 text-[15px] font-bold text-ink shadow-none"
           >
             <CheckCircle2
               aria-hidden="true"
@@ -174,20 +174,28 @@ export function AuthForm({ mode }: AuthFormProps) {
           </div>
         ) : null}
 
-        <div className="mt-6">
+        <div className="mt-5">
           <Button
             type="button"
             variant="secondary"
             size="lg"
-            onClick={() => signIn("google", { callbackUrl })}
-            className="w-full"
+            disabled={isBusy}
+            onClick={() => {
+              setIsGooglePending(true);
+              void signIn("google", { callbackUrl });
+            }}
+            className="w-full rounded-[4px]"
           >
             <GoogleMark />
-            <span>Continue with Google</span>
+            <span>
+              {isGooglePending
+                ? "Connecting to Google…"
+                : "Continue with Google"}
+            </span>
           </Button>
         </div>
 
-        <div className="my-6 flex items-center gap-3">
+        <div className="my-5 flex items-center gap-3">
           <span className="h-0.5 flex-1 bg-ink" />
           <span className="font-mono text-[13px] font-bold uppercase text-ink">
             OR
@@ -195,7 +203,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           <span className="h-0.5 flex-1 bg-ink" />
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
           {isSignup ? (
             <div>
               <label
@@ -269,7 +277,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           {errorMessage ? (
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-control border-2 border-ink border-l-[6px] border-l-ember bg-card px-4 py-3 text-[16px] font-semibold text-ink shadow-button"
+              className="flex items-start gap-3 rounded-control border-2 border-ink border-l-[6px] border-l-ember bg-card px-4 py-3 text-[16px] font-semibold text-ink shadow-none"
             >
               <AlertCircle
                 aria-hidden="true"
@@ -283,14 +291,14 @@ export function AuthForm({ mode }: AuthFormProps) {
             type="submit"
             variant="primary"
             size="lg"
-            disabled={submitting}
+            disabled={isBusy}
             className="mt-2 w-full"
           >
             <span>
               {submitting
                 ? isSignup
-                  ? "Creating account..."
-                  : "Logging in..."
+                  ? "Creating account…"
+                  : "Signing in…"
                 : isSignup
                   ? "Create Starter account"
                   : "Log in"}
@@ -299,16 +307,17 @@ export function AuthForm({ mode }: AuthFormProps) {
           </Button>
         </form>
 
-        <p className="mt-6 border-t-2 border-ink pt-4 text-[16px] text-ink">
-          {isSignup ? "Already have an account? " : "Need a free Starter account? "}
+        <p className="mt-5 border-t-2 border-[#111111] pt-4 text-[15px] text-ink">
+          {isSignup ? "Already have an account? " : "New here? "}
           <Link
             href={isSignup ? "/login" : "/signup"}
-            className="rounded-tag px-1 font-bold underline decoration-2 underline-offset-4 hover:text-ember roast-focus-ring"
+            prefetch={true}
+            className="rounded-[2px] px-1 font-bold underline decoration-2 underline-offset-4 hover:text-ember roast-focus-ring"
           >
-            {isSignup ? "Log in" : "Sign up"}
+            {isSignup ? "Log in" : "Create a free account"}
           </Link>
         </p>
-      </Card>
+      </div>
     </div>
   );
 }

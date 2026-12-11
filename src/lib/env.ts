@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+const emptyToUndefined = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+    schema
+  );
+
 const serverEnvSchema = z.object({
   DATABASE_URL: z
     .string()
@@ -13,9 +19,10 @@ const serverEnvSchema = z.object({
   FIRECRAWL_API_KEY: z.string().min(1, "Must be a non-empty API key"),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1, "Must be a non-empty API key"),
   NEXT_PUBLIC_APP_URL: z.string().url("Must be a valid application URL"),
-  AUTH_SECRET: z.string().min(1).optional(),
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  AUTH_SECRET: emptyToUndefined(z.string().min(1).optional()),
+  AUTH_URL: emptyToUndefined(z.string().url("Must be a valid Auth.js URL").optional()),
+  GOOGLE_CLIENT_ID: emptyToUndefined(z.string().min(1).optional()),
+  GOOGLE_CLIENT_SECRET: emptyToUndefined(z.string().min(1).optional()),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

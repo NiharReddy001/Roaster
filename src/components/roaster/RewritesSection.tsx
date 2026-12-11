@@ -138,19 +138,20 @@ export function RewritesSection({
             }}
             ariaLabel="Rewrite angles"
             size="lg"
+            className="shadow-none"
           />
         </div>
 
-        {/* Side-by-Side Before & After on Desktop, Stacked on Mobile */}
+        {/* Side-by-Side Before & After on Desktop (subtle asymmetry), Stacked on Mobile */}
         <div
           role="tabpanel"
-          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2"
+          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
         >
-          {/* Before: Muted Paper Card with Ember BEFORE Tag */}
+          {/* Before: Flat Recessed Paper Card with Ember BEFORE Tag */}
           <Card
             surface="paper"
             data-anim="rewrite-card"
-            className="overflow-hidden"
+            className="overflow-hidden lg:col-span-5 lg:mt-4"
           >
             <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-6 py-3.5">
               <Tag tone="ember">BEFORE</Tag>
@@ -189,12 +190,12 @@ export function RewritesSection({
             </div>
           </Card>
 
-          {/* After: White Card, Hard Shadow, Mint AFTER Tag, Why Strip + Copy Button */}
+          {/* After: Primary Elevated White Card, Hard Shadow, Mint AFTER Tag, Why Strip + Copy Button */}
           <Card
             key={activeRewrite.angle}
             surface="card"
             data-anim="rewrite-card"
-            className="roast-rewrite-enter overflow-hidden"
+            className="roast-rewrite-enter overflow-hidden lg:col-span-7"
           >
             <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-6 py-3.5">
               <div className="flex items-center gap-3">
@@ -221,7 +222,7 @@ export function RewritesSection({
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-ember px-4 py-2 font-sans text-[16px] font-bold text-ink shadow-button [overflow-wrap:anywhere]">
+                <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-ember px-4 py-2 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]">
                   {activeRewrite.primaryCta}
                 </span>
                 {activeRewrite.secondaryCta ? (

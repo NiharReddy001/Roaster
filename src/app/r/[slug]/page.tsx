@@ -1,13 +1,14 @@
 import { and, eq } from "drizzle-orm";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { Footer } from "@/components/roaster/Footer";
-import { Navbar } from "@/components/roaster/Navbar";
+import { CopyReportLinkButton } from "@/components/roaster/CopyReportLinkButton";
 import { PillarsSection } from "@/components/roaster/PillarsSection";
 import { RewritesSection } from "@/components/roaster/RewritesSection";
 import { ScoreOdometer } from "@/components/roaster/ScoreOdometer";
+import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
@@ -155,25 +156,24 @@ async function ReportContent({ params }: ReportPageProps) {
   const ctasCount = cleanCtas.length;
   const navCount = cleanNavLinks.length;
 
-  return (
-    <div className="relative flex min-h-screen flex-col bg-paper text-ink">
-      <Navbar mode="report" slug={audit.slug} initialUser={initialUser} />
+  const auditAnotherHref = initialUser ? "/dashboard" : "/demo";
 
-      <main className="relative z-10 flex-1">
+  return (
+    <div>
         {/* Full-Width Score Hero Band Coloured by Doneness */}
         <section
           aria-label="Overall Score and Executive Verdict"
           className={cn("w-full border-b-2 border-ink py-8 lg:py-9", doneness.bandClass)}
         >
           <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-            {/* Meta Bar: Mono Domain Link, Date, Sample Tag */}
+            {/* Meta Bar + Static Report Action Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href={audit.normalizedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-tag border-2 border-ink bg-card px-3.5 py-1.5 font-mono text-[15px] font-bold text-ink shadow-button roast-interactive roast-focus-ring [overflow-wrap:anywhere]"
+                  className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-tag border-2 border-ink bg-card px-3.5 py-1.5 font-mono text-[15px] font-bold text-ink shadow-none transition-colors duration-150 hover:bg-tint roast-focus-ring [overflow-wrap:anywhere]"
                 >
                   <span className="truncate">{domain}</span>
                   <ArrowUpRight
@@ -183,42 +183,65 @@ async function ReportContent({ params }: ReportPageProps) {
                 </a>
 
                 {audit.isPreset ? <Tag tone="card">Sample</Tag> : null}
+
+                <span
+                  className={cn(
+                    "rounded-tag border px-3 py-1 font-mono text-[13px] font-bold",
+                    doneness.key === "burnt"
+                      ? "border-paper/40 bg-ink/80 text-paper"
+                      : "border-ink/40 bg-card/85 text-ink"
+                  )}
+                >
+                  {audit.isPreset
+                    ? "Verified Sample"
+                    : formatReadableDate(audit.createdAt)}
+                </span>
               </div>
 
-              <span
-                className={cn(
-                  "rounded-tag border-2 px-3 py-1 font-mono text-[14px] font-bold",
-                  doneness.key === "burnt"
-                    ? "border-paper/40 bg-ink text-paper"
-                    : "border-ink bg-card text-ink"
-                )}
-              >
-                {audit.isPreset
-                  ? "Verified Sample"
-                  : formatReadableDate(audit.createdAt)}
-              </span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <CopyReportLinkButton
+                  slug={audit.slug}
+                  className="w-auto min-h-[44px]"
+                />
+                <Link
+                  href={auditAnotherHref}
+                  prefetch={true}
+                  className={buttonStyles({
+                    variant: "primary",
+                    size: "md",
+                    className: "min-h-[44px]",
+                  })}
+                >
+                  <span>Audit another page</span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-4 w-4 stroke-[2.5]"
+                  />
+                </Link>
+              </div>
             </div>
 
-            {/* Giant Score + Rotated Stamp + Executive Verdict + Highest-Leverage Fix */}
+            {/* Giant Score + Overlapping Tilted Stamp + Executive Verdict + Highest-Leverage Fix */}
             <div className="mt-6 grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-5">
+              <div className="relative lg:col-span-5">
                 <div className="flex flex-wrap items-end gap-4">
                   <div className="flex items-baseline gap-2">
                     <ScoreOdometer
                       value={score}
-                      className="font-display text-[clamp(140px,22vw,280px)] font-extrabold leading-[0.84] tracking-[-0.05em]"
+                      className="font-display text-[clamp(124px,20vw,248px)] font-extrabold leading-[0.82] tracking-[-0.055em]"
                     />
-                    <span className="font-mono text-[22px] font-bold sm:text-[28px]">
+                    <span className="font-mono text-[22px] font-bold sm:text-[26px]">
                       /100
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-4">
+                {/* Intentional overlap: kitchen grading stamp overlaid on the score baseline */}
+                <div className="-mt-3 ml-2 sm:-mt-5 lg:ml-6">
                   <Stamp
                     score={score}
                     variant="outline"
-                    rotate="-4deg"
+                    rotate="-6deg"
                     size="lg"
                     withAnimHook
                   />
@@ -226,17 +249,17 @@ async function ReportContent({ params }: ReportPageProps) {
               </div>
 
               <div className="min-w-0 space-y-6 lg:col-span-7">
-                <h1 className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.025em] sm:text-[36px] [overflow-wrap:anywhere]">
+                <h1 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.028em] sm:text-[36px] [overflow-wrap:anywhere]">
                   {report.verdict}
                 </h1>
 
                 {priorityPillar ? (
                   <div
                     className={cn(
-                      "rounded-card border-2 bg-ink p-5 text-sun sm:p-6",
+                      "rounded-card border-2 bg-ink p-5 text-sun sm:p-6 shadow-none",
                       doneness.key === "burnt"
-                        ? "border-sun shadow-[6px_6px_0_0_var(--color-sun)]"
-                        : "border-ink shadow-card"
+                        ? "border-sun"
+                        : "border-ink"
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -269,9 +292,9 @@ async function ReportContent({ params }: ReportPageProps) {
                   className="block rounded-card roast-focus-ring"
                 >
                   <Card
-                    surface="card"
+                    surface="paper"
                     interactive
-                    className="flex h-full flex-col justify-between gap-4 p-5"
+                    className="flex h-full flex-col justify-between gap-4 bg-card/80 p-5 hover:bg-card"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-display text-[20px] font-extrabold leading-[1.15] text-ink">
@@ -325,7 +348,7 @@ async function ReportContent({ params }: ReportPageProps) {
               aria-label="Extracted Page Data and Methodology"
               className="scroll-mt-24"
             >
-              <details className="group overflow-hidden rounded-card border-2 border-ink bg-ink text-paper shadow-card">
+              <details className="group overflow-hidden rounded-card border-2 border-ink bg-ink text-paper shadow-none">
                 <summary className="flex min-h-[64px] cursor-pointer list-none flex-wrap items-center justify-between gap-4 px-6 py-4 select-none transition-colors duration-150 hover:bg-ink roast-focus-ring [&::-webkit-details-marker]:hidden">
                   <div className="flex items-center gap-3">
                     <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
@@ -429,9 +452,6 @@ async function ReportContent({ params }: ReportPageProps) {
             </section>
           ) : null}
         </div>
-      </main>
-
-      <Footer />
     </div>
   );
 }

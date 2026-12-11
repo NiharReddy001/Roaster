@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/Card";
+import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Stamp } from "@/components/ui/Stamp";
 import { Tag } from "@/components/ui/Tag";
@@ -29,27 +30,42 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
       </div>
 
       <div className="space-y-6">
-        {sortedPillars.map((pillar) => {
+        {sortedPillars.map((pillar, index) => {
+          const isPriority = index === 0;
           const isStrong = pillar.score >= 80;
+          const doneness = getDoneness(pillar.score);
           const cleanQuote = sanitizeDisplayText(pillar.quote);
           const hasMissingPlaceholder =
             !cleanQuote || /none found/i.test(cleanQuote);
           const showQuoteBlock = !(isStrong && hasMissingPlaceholder);
           const diagnosis = pillar.explanation || pillar.roast || "";
 
+          const tierAccentClass =
+            doneness.key === "burnt"
+              ? "border-l-heat-burnt-bg"
+              : doneness.key === "raw"
+                ? "border-l-heat-raw-bg"
+                : doneness.key === "medium"
+                  ? "border-l-heat-medium-bg"
+                  : "border-l-heat-golden-bg";
+
           return (
             <Card
               key={pillar.key}
               id={`pillar-${pillar.key}`}
-              surface="card"
-              className="scroll-mt-24 p-6 sm:p-8"
+              surface={isPriority ? "card" : "paper"}
+              className={cn(
+                "scroll-mt-24 border-l-[6px] p-6 sm:p-8",
+                tierAccentClass,
+                !isPriority && "bg-card/85"
+              )}
             >
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
                 {/* Left Column: Pillar Name + Big Score + Bar + Doneness */}
-                <div className="flex flex-col justify-between gap-4 border-b-2 border-ink pb-6 lg:col-span-4 lg:border-r-2 lg:border-b-0 lg:pr-8 lg:pb-0">
+                <div className="flex flex-col justify-between gap-4 border-b-2 border-ink/20 pb-6 lg:col-span-4 lg:border-r-2 lg:border-b-0 lg:pr-8 lg:pb-0">
                   <div className="space-y-3">
                     <Stamp score={pillar.score} size="sm" />
-                    <h3 className="font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[28px]">
+                    <h3 className="font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[28px]">
                       {pillar.name}
                     </h3>
                   </div>
@@ -58,7 +74,7 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                     <div className="flex items-baseline gap-2">
                       <span
                         data-anim="score-number"
-                        className="font-display text-[56px] font-extrabold leading-none tracking-[-0.04em] text-ink tabular-nums sm:text-[64px]"
+                        className="font-display text-[56px] font-extrabold leading-[0.88] tracking-[-0.04em] text-ink tabular-nums sm:text-[68px]"
                       >
                         {pillar.score}
                       </span>
@@ -75,29 +91,23 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                   {showQuoteBlock ? (
                     <div
                       className={cn(
-                        "flex flex-col items-start gap-3 rounded-control border-2 border-ink px-5 py-4",
+                        "flex flex-col items-start gap-2 rounded-[2px] border border-[#111111]/20 border-l-[3px] bg-[#F3EDE0] px-3 py-2",
                         isStrong
-                          ? "bg-paper"
-                          : "border-l-[6px] border-l-ember bg-skeleton"
+                          ? "border-l-[#15803D]"
+                          : "border-l-[#E84828]"
                       )}
                     >
                       <Tag tone={isStrong ? "mint" : "ember"}>
                         {isStrong ? "STRONG" : "FLAGGED"}
                       </Tag>
 
-                      <p className="m-0 text-[18px] font-semibold leading-[1.55] text-ink [overflow-wrap:anywhere]">
+                      <p className="m-0 font-mono text-xs leading-relaxed text-[#111111] [overflow-wrap:anywhere]">
                         {hasMissingPlaceholder ? (
                           <span className="italic">
                             No clear copy detected above the fold
                           </span>
-                        ) : isStrong ? (
-                          <mark className="rounded-[4px] bg-mint px-1.5 py-0.5 text-ink [box-decoration-break:clone]">
-                            “{cleanQuote}”
-                          </mark>
                         ) : (
-                          <span className="line-through decoration-ember decoration-[3px]">
-                            “{cleanQuote}”
-                          </span>
+                          <span>“{cleanQuote}”</span>
                         )}
                       </p>
                     </div>

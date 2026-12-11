@@ -43,3 +43,6 @@ next-env.d.ts
 # standalone portfolio folder
 /portfolio/
 
+
+portfolio/node_modules/
+node_modules/

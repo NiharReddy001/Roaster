@@ -61,12 +61,26 @@ export function ScoreBar({
       aria-valuemax={100}
       aria-valuenow={clamped}
       className={cn(
-        "w-full overflow-hidden rounded-tag border-2 border-ink",
+        "relative w-full overflow-hidden rounded-tag border-2 border-ink",
         trackBg === "paper" ? "bg-paper" : "bg-card",
-        height === 16 ? "h-4" : height === 12 ? "h-3" : "h-2.5",
+        height === 16 ? "h-4" : height === 12 ? "h-3.5" : "h-2.5",
         className
       )}
     >
+      {/* Doneness threshold ticks: 50 (RAW), 70 (MEDIUM), 85 (GOLDEN) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-[50%] z-10 w-[1.5px] bg-ink/25"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-[70%] z-10 w-[1.5px] bg-ink/25"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-[85%] z-10 w-[1.5px] bg-ink/25"
+      />
+
       <div
         style={{
           width: `${clamped}%`,
@@ -75,7 +89,7 @@ export function ScoreBar({
           transition: "transform 420ms ease-out",
         }}
         className={cn(
-          "h-full border-r-2 border-ink motion-reduce:!transform-none motion-reduce:transition-none",
+          "relative z-0 h-full border-r-2 border-ink motion-reduce:!transform-none motion-reduce:transition-none",
           clamped === 100 && "border-r-0",
           clamped === 0 && "border-r-0",
           doneness.barFillClass

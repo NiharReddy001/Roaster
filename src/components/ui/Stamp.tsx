@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { getDoneness } from "./doneness";
 
-interface StampProps {
+interface StampProps extends HTMLAttributes<HTMLSpanElement> {
   score?: number;
   label?: ReactNode;
   variant?: "solid" | "outline";
@@ -29,10 +29,11 @@ export function Stamp({
   score = 55,
   label,
   variant = "solid",
-  rotate = "none",
+  rotate = "-4deg",
   size = "md",
   withAnimHook = false,
   className,
+  ...props
 }: StampProps) {
   const doneness = getDoneness(score);
 
@@ -40,14 +41,18 @@ export function Stamp({
     <span
       data-anim={withAnimHook ? "verdict-stamp" : undefined}
       className={cn(
-        "inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-tag font-display font-extrabold uppercase leading-none tracking-[0.04em] shadow-button",
+        "inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-tag font-display font-extrabold uppercase leading-none tracking-[0.08em]",
         variant === "outline"
-          ? cn("border-[3px] bg-card text-ink", doneness.outlineBorderClass)
+          ? cn(
+              "border-[3px] border-dashed bg-card text-ink ring-1 ring-ink/15",
+              doneness.outlineBorderClass
+            )
           : cn("border-2", doneness.solidClass),
         ROTATE_CLASSES[rotate],
         SIZE_CLASSES[size],
         className
       )}
+      {...props}
     >
       {label ?? doneness.label}
     </span>

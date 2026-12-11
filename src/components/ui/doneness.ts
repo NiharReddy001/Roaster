@@ -24,12 +24,14 @@ export function getDoneness(score: number): DonenessSpec {
     return {
       key: "burnt",
       label: "BURNT",
-      solidClass: "bg-ink text-ember border-ink",
-      bandClass: "bg-ink text-paper",
-      outlineBorderClass: "border-ink",
-      barFillClass: "bg-ink",
-      squareFillClass: "bg-ink",
-      numeralChipClass: "bg-ink text-ember border-ink",
+      solidClass:
+        "bg-heat-burnt-bg text-heat-burnt-fg border-heat-burnt-border",
+      bandClass: "bg-heat-burnt-bg text-paper",
+      outlineBorderClass: "border-heat-burnt-fg",
+      barFillClass: "bg-heat-burnt-bg",
+      squareFillClass: "bg-heat-burnt-bg",
+      numeralChipClass:
+        "bg-heat-burnt-bg text-heat-burnt-fg border-heat-burnt-border",
     };
   }
 
@@ -37,12 +39,13 @@ export function getDoneness(score: number): DonenessSpec {
     return {
       key: "raw",
       label: "RAW",
-      solidClass: "bg-ember text-ink border-ink",
-      bandClass: "bg-ember text-ink",
-      outlineBorderClass: "border-ember",
-      barFillClass: "bg-ember",
-      squareFillClass: "bg-ember",
-      numeralChipClass: "bg-ember text-ink border-ink",
+      solidClass: "bg-heat-raw-bg text-heat-raw-fg border-heat-raw-border",
+      bandClass: "bg-heat-raw-bg text-heat-raw-fg",
+      outlineBorderClass: "border-heat-raw-border",
+      barFillClass: "bg-heat-raw-bg",
+      squareFillClass: "bg-heat-raw-bg",
+      numeralChipClass:
+        "bg-heat-raw-bg text-heat-raw-fg border-heat-raw-border",
     };
   }
 
@@ -50,23 +53,27 @@ export function getDoneness(score: number): DonenessSpec {
     return {
       key: "medium",
       label: "MEDIUM",
-      solidClass: "bg-sun text-ink border-ink",
-      bandClass: "bg-sun text-ink",
-      outlineBorderClass: "border-sun",
-      barFillClass: "bg-sun",
-      squareFillClass: "bg-sun",
-      numeralChipClass: "bg-sun text-ink border-ink",
+      solidClass:
+        "bg-heat-medium-bg text-heat-medium-fg border-heat-medium-border",
+      bandClass: "bg-heat-medium-bg text-heat-medium-fg",
+      outlineBorderClass: "border-heat-medium-border",
+      barFillClass: "bg-heat-medium-bg",
+      squareFillClass: "bg-heat-medium-bg",
+      numeralChipClass:
+        "bg-heat-medium-bg text-heat-medium-fg border-heat-medium-border",
     };
   }
 
   return {
     key: "golden",
     label: "GOLDEN",
-    solidClass: "bg-mint text-ink border-ink",
-    bandClass: "bg-mint text-ink",
-    outlineBorderClass: "border-mint",
-    barFillClass: "bg-mint",
-    squareFillClass: "bg-mint",
-    numeralChipClass: "bg-mint text-ink border-ink",
+    solidClass:
+      "bg-heat-golden-bg text-heat-golden-fg border-heat-golden-border",
+    bandClass: "bg-heat-golden-bg text-heat-golden-fg",
+    outlineBorderClass: "border-heat-golden-border",
+    barFillClass: "bg-heat-golden-bg",
+    squareFillClass: "bg-heat-golden-bg",
+    numeralChipClass:
+      "bg-heat-golden-bg text-heat-golden-fg border-heat-golden-border",
   };
 }

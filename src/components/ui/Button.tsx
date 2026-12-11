@@ -10,15 +10,20 @@ interface ButtonStyleOptions {
   className?: string;
 }
 
+/* Hierarchy rule: only primary CTA carries heavy border + offset shadow */
+const PRIMARY_PRESS_CLASSES =
+  "border-2 border-ink shadow-[var(--shadow-tier-cta)] transition-transform duration-100 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[6px_6px_0_0_#15110e] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-[var(--shadow-tier-cta)]";
+
+const FLAT_BUTTON_CLASSES =
+  "border-2 border-ink shadow-none transition-colors duration-100 active:translate-y-[1px] disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-y-0";
+
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    "bg-ember text-ink border-2 border-ink shadow-button roast-interactive hover:bg-ember",
-  secondary:
-    "bg-card text-ink border-2 border-ink shadow-button roast-interactive hover:bg-sun",
-  sun: "bg-sun text-ink border-2 border-ink shadow-button roast-interactive",
-  ink: "bg-ink text-paper border-2 border-ink shadow-button roast-interactive",
+  primary: cn("bg-ember text-ink hover:bg-heat-raw-bg", PRIMARY_PRESS_CLASSES),
+  secondary: cn("bg-card text-ink hover:bg-tint", FLAT_BUTTON_CLASSES),
+  sun: cn("bg-sun text-ink hover:bg-tint", FLAT_BUTTON_CLASSES),
+  ink: cn("bg-ink text-paper hover:bg-ink/90", FLAT_BUTTON_CLASSES),
   ghost:
-    "bg-transparent text-ink border-2 border-transparent transition-[background-color,border-color,color] duration-150 hover:bg-sun hover:border-ink",
+    "bg-transparent text-ink border-2 border-transparent shadow-none transition-colors duration-100 hover:bg-tint/70 hover:border-ink/20 active:translate-y-[1px] disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-y-0",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -32,7 +37,7 @@ export function buttonStyles({
   className,
 }: ButtonStyleOptions = {}): string {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-sans tracking-[-0.01em] roast-focus-ring disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-sans tracking-[-0.01em] roast-focus-ring",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     className

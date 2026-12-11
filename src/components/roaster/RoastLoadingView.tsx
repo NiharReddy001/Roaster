@@ -105,6 +105,13 @@ export function RoastLoadingView({
             </div>
           </div>
 
+          {/* Broiler heat-bed shimmer along the bottom edge (CSS-only, reduced-motion safe) */}
+          <div
+            aria-hidden="true"
+            data-anim="roast-heat-bed"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-heat-raw-bg/35 via-heat-medium-bg/15 to-transparent"
+          />
+
           {/* 4px Ember Scan Line */}
           <div
             aria-hidden="true"
@@ -128,8 +135,13 @@ export function RoastLoadingView({
                 {currentStepLabel}
               </p>
             </div>
-            <span className="rounded-tag border-2 border-ink bg-sun px-3 py-1 font-mono text-[14px] font-bold text-ink">
-              LIVE AUDIT
+            <span className="inline-flex items-center gap-2 rounded-tag border-2 border-ink bg-sun px-3 py-1 font-mono text-[14px] font-bold text-ink">
+              <span
+                aria-hidden="true"
+                data-anim="roast-burner-dot"
+                className="h-2.5 w-2.5 rounded-full border border-ink bg-heat-raw-bg"
+              />
+              <span>LIVE AUDIT</span>
             </span>
           </div>
 
@@ -148,7 +160,7 @@ export function RoastLoadingView({
                     isDone &&
                       "border-2 border-ink bg-mint text-ink",
                     isActive &&
-                      "border-2 border-ink bg-sun text-ink shadow-button",
+                      "border-2 border-ink bg-sun text-ink shadow-none ring-2 ring-heat-raw-bg/40",
                     !isDone &&
                       !isActive &&
                       "border-2 border-dashed border-ink/40 bg-paper text-ink"

@@ -11,6 +11,24 @@
   --color-mint: #2fd28a;
   --color-sky: #7cc8ff;
   --color-skeleton: #ffe9c7;
+  --color-tint: #ffe9c7;
+
+  /* Doneness heat ramp (BURNT <50, RAW 50–69, MEDIUM 70–84, GOLDEN 85+) */
+  --color-heat-burnt-bg: #15110e;
+  --color-heat-burnt-fg: #ff6b45;
+  --color-heat-burnt-border: #15110e;
+
+  --color-heat-raw-bg: #ff4a1c;
+  --color-heat-raw-fg: #15110e;
+  --color-heat-raw-border: #15110e;
+
+  --color-heat-medium-bg: #ffd23f;
+  --color-heat-medium-fg: #15110e;
+  --color-heat-medium-border: #15110e;
+
+  --color-heat-golden-bg: #2fd28a;
+  --color-heat-golden-fg: #15110e;
+  --color-heat-golden-border: #15110e;
 
   --paper: var(--color-paper);
   --ink: var(--color-ink);
@@ -19,10 +37,32 @@
   --radius-control: 12px;
   --radius-tag: 6px;
 
-  --shadow-card: 6px 6px 0 0 #15110e;
-  --shadow-button: 4px 4px 0 0 #15110e;
+  /* Two active shadow tiers (primary cards + primary CTAs); everything else is flat */
+  --shadow-tier-primary: 6px 6px 0 0 #15110e;
+  --shadow-tier-cta: 4px 4px 0 0 #15110e;
+  --shadow-tier-flat: none;
+
+  /* Existing aliases kept for compatibility until Phase 2+ */
+  --shadow-card: var(--shadow-tier-primary);
+  --shadow-button: var(--shadow-tier-cta);
   --shadow-hover: 8px 8px 0 0 #15110e;
   --shadow-active: 0 0 0 0 #15110e;
+
+  /* Type scale */
+  --text-score-giant: clamp(7.5rem, 20vw, 16rem);
+  --text-score-card: clamp(2.5rem, 4vw, 3.5rem);
+  --text-display-hero: clamp(2.75rem, 6vw, 4.75rem);
+  --text-display-section: clamp(2rem, 4.5vw, 3.5rem);
+  --text-display-card: clamp(1.375rem, 2.2vw, 1.75rem);
+  --text-body-lg: 1.125rem;
+  --text-body: 1.0625rem;
+  --text-label: 0.75rem;
+
+  /* Spacing scale */
+  --space-section-y: clamp(3.5rem, 7vw, 6rem);
+  --space-section-gap: clamp(2rem, 4vw, 3.5rem);
+  --space-card-pad: clamp(1.25rem, 2.5vw, 2rem);
+  --space-gutter: 1.5rem;
 }
 
 @theme {
@@ -34,6 +74,24 @@
   --color-mint: #2fd28a;
   --color-sky: #7cc8ff;
   --color-skeleton: #ffe9c7;
+  --color-tint: #ffe9c7;
+
+  /* Heat ramp utilities: bg-heat-*-bg, text-heat-*-fg, border-heat-*-border */
+  --color-heat-burnt-bg: #15110e;
+  --color-heat-burnt-fg: #ff6b45;
+  --color-heat-burnt-border: #15110e;
+
+  --color-heat-raw-bg: #ff4a1c;
+  --color-heat-raw-fg: #15110e;
+  --color-heat-raw-border: #15110e;
+
+  --color-heat-medium-bg: #ffd23f;
+  --color-heat-medium-fg: #15110e;
+  --color-heat-medium-border: #15110e;
+
+  --color-heat-golden-bg: #2fd28a;
+  --color-heat-golden-fg: #15110e;
+  --color-heat-golden-border: #15110e;
 
   --paper: var(--color-paper);
   --ink: var(--color-ink);
@@ -42,10 +100,28 @@
   --radius-control: 12px;
   --radius-tag: 6px;
 
+  --shadow-tier-primary: 6px 6px 0 0 #15110e;
+  --shadow-tier-cta: 4px 4px 0 0 #15110e;
+  --shadow-tier-flat: none;
+
   --shadow-card: 6px 6px 0 0 #15110e;
   --shadow-button: 4px 4px 0 0 #15110e;
   --shadow-hover: 8px 8px 0 0 #15110e;
   --shadow-active: 0 0 0 0 #15110e;
+
+  --text-score-giant: clamp(7.5rem, 20vw, 16rem);
+  --text-score-card: clamp(2.5rem, 4vw, 3.5rem);
+  --text-display-hero: clamp(2.75rem, 6vw, 4.75rem);
+  --text-display-section: clamp(2rem, 4.5vw, 3.5rem);
+  --text-display-card: clamp(1.375rem, 2.2vw, 1.75rem);
+  --text-body-lg: 1.125rem;
+  --text-body: 1.0625rem;
+  --text-label: 0.75rem;
+
+  --spacing-section-y: clamp(3.5rem, 7vw, 6rem);
+  --spacing-section-gap: clamp(2rem, 4vw, 3.5rem);
+  --spacing-card-pad: clamp(1.25rem, 2.5vw, 2rem);
+  --spacing-gutter: 1.5rem;
 
   --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-sans: var(--font-instrument), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -129,12 +205,25 @@ summary:focus-visible,
   box-shadow: var(--shadow-active);
 }
 
-.roast-dot-grid {
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--color-ink) 8%, transparent) 1.5px,
-    transparent 1.5px
-  );
+.bg-paper-grid {
+  background-color: var(--paper, #FAF5EB);
+  background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1px);
   background-size: 20px 20px;
+  background-position: -1px -1px;
+}
+
+.roast-dot-grid {
+  background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: -1px -1px;
+}
+
+@media (min-width: 1024px) {
+  .roast-hero-card {
+    transform: rotate(-2deg) translateZ(0);
+    backface-visibility: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
 }
 
 @keyframes roast-ticker {

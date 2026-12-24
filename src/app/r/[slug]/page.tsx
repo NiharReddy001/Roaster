@@ -92,6 +92,18 @@ function formatReadableDate(dateValue: Date | string): string {
   }).format(new Date(dateValue));
 }
 
+function splitVerdict(text: string): { lead: string; rest: string } {
+  const trimmed = text.trim();
+  const match = trimmed.match(/^(.+?[.!?])(?:\s+([\s\S]+))?$/);
+  if (!match) {
+    return { lead: trimmed, rest: "" };
+  }
+  return {
+    lead: match[1]?.trim() ?? trimmed,
+    rest: match[2]?.trim() ?? "",
+  };
+}
+
 export async function generateMetadata({
   params,
 }: ReportPageProps): Promise<Metadata> {
@@ -157,6 +169,11 @@ async function ReportContent({ params }: ReportPageProps) {
   const navCount = cleanNavLinks.length;
 
   const auditAnotherHref = initialUser ? "/dashboard" : "/demo";
+  const { lead: verdictLead, rest: verdictRest } = splitVerdict(report.verdict);
+  const useInkActionButton =
+    doneness.key === "golden" ||
+    doneness.key === "raw" ||
+    doneness.key === "burnt";
 
   return (
     <div>
@@ -207,9 +224,16 @@ async function ReportContent({ params }: ReportPageProps) {
                   href={auditAnotherHref}
                   prefetch={true}
                   className={buttonStyles({
-                    variant: "primary",
+                    variant: useInkActionButton ? "ink" : "primary",
                     size: "md",
-                    className: "min-h-[44px]",
+                    className: cn(
+                      "min-h-[44px]",
+                      useInkActionButton &&
+                        "border-2 bg-[#111111] text-white shadow-[3px_3px_0_0_#15110e] hover:bg-[#1f1f1f]",
+                      doneness.key === "burnt"
+                        ? "border-paper/45"
+                        : useInkActionButton && "border-[#111111]"
+                    ),
                   })}
                 >
                   <span>Audit another page</span>
@@ -222,15 +246,15 @@ async function ReportContent({ params }: ReportPageProps) {
             </div>
 
             {/* Giant Score + Overlapping Tilted Stamp + Executive Verdict + Highest-Leverage Fix */}
-            <div className="mt-6 grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+            <div className="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
               <div className="relative lg:col-span-5">
                 <div className="flex flex-wrap items-end gap-4">
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex items-baseline">
                     <ScoreOdometer
                       value={score}
                       className="font-display text-[clamp(124px,20vw,248px)] font-extrabold leading-[0.82] tracking-[-0.055em]"
                     />
-                    <span className="font-mono text-[22px] font-bold sm:text-[26px]">
+                    <span className="ml-1.5 font-mono text-[22px] font-bold sm:text-[26px]">
                       /100
                     </span>
                   </div>
@@ -248,10 +272,17 @@ async function ReportContent({ params }: ReportPageProps) {
                 </div>
               </div>
 
-              <div className="min-w-0 space-y-6 lg:col-span-7">
-                <h1 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.028em] sm:text-[36px] [overflow-wrap:anywhere]">
-                  {report.verdict}
-                </h1>
+              <div className="min-w-0 space-y-5 lg:col-span-7">
+                <div>
+                  <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl [overflow-wrap:anywhere]">
+                    {verdictLead}
+                  </h1>
+                  {verdictRest ? (
+                    <p className="mt-2.5 text-base font-medium leading-relaxed opacity-90 md:text-lg [overflow-wrap:anywhere]">
+                      {verdictRest}
+                    </p>
+                  ) : null}
+                </div>
 
                 {priorityPillar ? (
                   <div
@@ -296,7 +327,7 @@ async function ReportContent({ params }: ReportPageProps) {
                     interactive
                     className="flex h-full flex-col justify-between gap-4 bg-card/80 p-5 hover:bg-card"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-h-[3.25rem] items-start justify-between gap-2">
                       <span className="font-display text-[20px] font-extrabold leading-[1.15] text-ink">
                         {pillar.name}
                       </span>

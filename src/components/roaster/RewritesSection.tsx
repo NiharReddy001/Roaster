@@ -56,6 +56,7 @@ export function RewritesSection({
   const [selectedAngle, setSelectedAngle] =
     useState<NormalizedRewrite["angle"]>("Outcome-Focused");
   const [copied, setCopied] = useState(false);
+  const [expandBefore, setExpandBefore] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -111,6 +112,19 @@ export function RewritesSection({
     "No supporting subcopy detected above the fold.";
   const cleanCtas = sanitizeCtaList(detectedCtas);
 
+  const isLongBeforeHeadline = displayCurrentH1.length > 75;
+  const beforeSentenceMatch = isLongBeforeHeadline
+    ? displayCurrentH1.match(/^(.+?[.!?])(?:\s+([\s\S]+))?$/)
+    : null;
+  const beforeHeadline = beforeSentenceMatch
+    ? (beforeSentenceMatch[1]?.trim() ?? displayCurrentH1)
+    : displayCurrentH1;
+  const beforeOverflowBody = beforeSentenceMatch
+    ? (beforeSentenceMatch[2]?.trim() ?? "")
+    : "";
+  const showExpandToggle =
+    displayCurrentH1.length > 140 || beforeOverflowBody.length > 100;
+
   return (
     <>
       <section
@@ -142,16 +156,16 @@ export function RewritesSection({
           />
         </div>
 
-        {/* Side-by-Side Before & After on Desktop (subtle asymmetry), Stacked on Mobile */}
+        {/* Side-by-Side Before & After on Desktop (equal-height balanced grid), Stacked on Mobile */}
         <div
           role="tabpanel"
-          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
+          className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
         >
           {/* Before: Flat Recessed Paper Card with Ember BEFORE Tag */}
           <Card
             surface="paper"
             data-anim="rewrite-card"
-            className="overflow-hidden lg:col-span-5 lg:mt-4"
+            className="flex h-full flex-col overflow-hidden lg:col-span-5"
           >
             <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-6 py-3.5">
               <Tag tone="ember">BEFORE</Tag>
@@ -160,19 +174,48 @@ export function RewritesSection({
               </span>
             </div>
 
-            <div className="flex flex-col gap-6 p-6">
-              <div className="space-y-4">
-                <h3 className="font-display text-[24px] font-extrabold leading-[1.12] tracking-[-0.025em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
-                  {displayCurrentH1}
+            <div className="flex flex-1 flex-col justify-between gap-6 p-6">
+              <div className="space-y-3">
+                <h3
+                  className={cn(
+                    "font-display font-extrabold tracking-[-0.025em] text-ink [overflow-wrap:anywhere]",
+                    isLongBeforeHeadline
+                      ? "text-xl leading-snug md:text-2xl"
+                      : "text-[24px] leading-[1.12] sm:text-[28px]",
+                    !expandBefore && isLongBeforeHeadline && "line-clamp-4"
+                  )}
+                >
+                  {beforeHeadline}
                 </h3>
 
-                <p className="text-[17px] leading-[1.6] text-ink [overflow-wrap:anywhere]">
+                {beforeOverflowBody ? (
+                  <p
+                    className={cn(
+                      "text-[16px] leading-[1.6] text-ink/90 [overflow-wrap:anywhere]",
+                      !expandBefore && "line-clamp-4"
+                    )}
+                  >
+                    {beforeOverflowBody}
+                  </p>
+                ) : null}
+
+                <p className="text-[16px] leading-[1.6] text-ink/85 [overflow-wrap:anywhere]">
                   {displayCurrentSubcopy}
                 </p>
+
+                {showExpandToggle ? (
+                  <button
+                    type="button"
+                    onClick={() => setExpandBefore((prev) => !prev)}
+                    className="cursor-pointer font-mono text-[12px] font-bold text-ink underline decoration-2 underline-offset-4 hover:text-ember roast-focus-ring"
+                  >
+                    {expandBefore ? "Show less" : "Show full scraped copy"}
+                  </button>
+                ) : null}
               </div>
 
               {cleanCtas.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="mt-auto flex flex-wrap items-center gap-2.5 pt-2">
                   {cleanCtas.slice(0, 4).map((cta, index) => (
                     <span
                       key={`${cta}-${index}`}
@@ -183,7 +226,7 @@ export function RewritesSection({
                   ))}
                 </div>
               ) : (
-                <p className="font-mono text-[14px] font-bold text-ink">
+                <p className="mt-auto pt-2 font-mono text-[14px] font-bold text-ink">
                   No CTA button labels detected
                 </p>
               )}
@@ -195,7 +238,7 @@ export function RewritesSection({
             key={activeRewrite.angle}
             surface="card"
             data-anim="rewrite-card"
-            className="roast-rewrite-enter overflow-hidden lg:col-span-7"
+            className="roast-rewrite-enter flex h-full flex-col overflow-hidden lg:col-span-7"
           >
             <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-6 py-3.5">
               <div className="flex items-center gap-3">
@@ -210,7 +253,7 @@ export function RewritesSection({
               <Tag tone="sun">{activeRewrite.angle}</Tag>
             </div>
 
-            <div className="flex flex-col gap-6 p-6">
+            <div className="flex flex-1 flex-col justify-between gap-6 p-6">
               <div className="space-y-4">
                 <h3 className="font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
                   {renderWithPlaceholders(activeRewrite.headline)}
@@ -221,7 +264,7 @@ export function RewritesSection({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
                 <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-ember px-4 py-2 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]">
                   {activeRewrite.primaryCta}
                 </span>

@@ -26,32 +26,32 @@ const SAMPLE_PILLS = [
 ] as const;
 
 const DOSSIER_BARS = [
-  { name: "5-Second Clarity", score: 64 },
-  { name: "CTA Hierarchy", score: 58 },
-  { name: "Proof & Authority", score: 76 },
-  { name: "Friction & Trust", score: 74 },
+  { name: "5-Second Clarity", score: 70 },
+  { name: "Value Specificity", score: 64 },
+  { name: "CTA Friction", score: 72 },
+  { name: "Trust Signals", score: 66 },
 ] as const;
 
 const RUBRIC_CARDS = [
   {
     code: "01 · 5-SECOND CLARITY (30%)",
     title: "Can strangers decode your offer before scrolling?",
-    body: "Can a first-time visitor name what you sell, who it's for, and why it matters before scrolling?",
+    body: "Can a first-time visitor name what you sell, who it's for, and why it matters within five seconds?",
   },
   {
-    code: "02 · CTA HIERARCHY (25%)",
-    title: "One unmistakable next step above the fold.",
-    body: "Is there one unmistakable primary action above the fold, or five competing buttons fighting for clicks?",
+    code: "02 · VALUE SPECIFICITY (25%)",
+    title: "Concrete mechanisms and numbers over vague claims.",
+    body: "Specific workflows, real metrics, and clear differentiators instead of generic positioning buzzwords.",
   },
   {
-    code: "03 · PROOF & AUTHORITY (25%)",
-    title: "Concrete numbers and logos near bold claims.",
-    body: "Specific customer numbers, recognizable logos, and concrete outcomes near claims — not generic stock praise.",
+    code: "03 · CTA FRICTION (25%)",
+    title: "One clear next step with zero guesswork.",
+    body: "Action-specific button copy that tells visitors what happens next — never five competing 'Get Started' links.",
   },
   {
-    code: "04 · FRICTION & TRUST (20%)",
-    title: "Zero unexplained jargon blocking the click.",
-    body: "Pricing clarity, risk reversal, and zero unexplained jargon blocking the signup click.",
+    code: "04 · TRUST SIGNALS (20%)",
+    title: "Proof, logos, and risk reversal near bold claims.",
+    body: "Recognizable customer logos, usage numbers, compliance posture, and transparent pricing that unblock the click.",
   },
 ] as const;
 
@@ -80,7 +80,7 @@ const SAMPLE_TEARDOWNS = [
 ] as const;
 
 const TICKER_COPY =
-  "4-PILLAR CONVERSION RUBRIC · 5-SECOND CLARITY · CTA HIERARCHY · PROOF & AUTHORITY · FRICTION & TRUST · LIVE HERO REWRITES · 1 FREE DEMO ROAST PER IP · 5 FREE STARTER ROASTS";
+  "4-PILLAR CONVERSION RUBRIC · 5-SECOND CLARITY · VALUE SPECIFICITY · CTA FRICTION · TRUST SIGNALS · LIVE HERO REWRITES · 1 FREE DEMO ROAST PER IP · 5 FREE STARTER ROASTS";
 
 function LandingShell({
   initialUser,
@@ -92,9 +92,9 @@ function LandingShell({
         {/* Section 1 — Hero */}
         <section
           aria-labelledby="hero-heading"
-          className="mx-auto max-w-6xl px-6 py-14 md:py-20"
+          className="mx-auto max-w-6xl px-6 pt-8 pb-10 md:pt-11 md:pb-14"
         >
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Left 7 cols */}
             <div className="min-w-0 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-[2px] border-2 border-[#111111] bg-sun px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
@@ -108,19 +108,19 @@ function LandingShell({
               <h1
                 id="hero-heading"
                 data-anim="hero-headline"
-                className="mt-5 font-display text-[clamp(46px,6.4vw,80px)] font-extrabold leading-[0.98] tracking-[-0.04em] text-[#111111]"
+                className="mt-4 font-display text-[clamp(46px,6.4vw,80px)] font-extrabold leading-[0.98] tracking-[-0.04em] text-[#111111]"
               >
                 Find out why your landing page leaks signups.
               </h1>
 
-              <p className="mt-5 max-w-xl text-[18px] font-medium leading-[1.6] text-[#111111]">
+              <p className="mt-4 max-w-xl text-[18px] font-medium leading-[1.6] text-[#111111]">
                 Paste any SaaS URL. Roaster scrapes live copy, scores four
                 conversion pillars, and writes publish-ready hero rewrites —
                 zero fluff.
               </p>
 
               {/* Primary CTA Row */}
-              <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="mt-5 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 {initialUser ? (
                   <>
                     <Link
@@ -185,7 +185,7 @@ function LandingShell({
               </div>
 
               {/* Single Clean Instant Samples Strip */}
-              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 <span className="font-mono text-[13px] font-bold uppercase tracking-wider text-[#111111]">
                   Instant samples:
                 </span>
@@ -234,7 +234,7 @@ function LandingShell({
                     </div>
 
                     <span className="inline-flex -rotate-[4deg] items-center rounded-tag border-2 border-ink bg-heat-raw-bg px-3 py-1 font-display text-[13px] font-extrabold uppercase tracking-[0.06em] text-heat-raw-fg">
-                      NEEDS WORK
+                      RAW
                     </span>
                   </div>
 
@@ -390,34 +390,50 @@ function LandingShell({
                   key={item.slug}
                   href={`/r/${item.slug}`}
                   data-anim="teardown-card"
-                  className="flex flex-col justify-between rounded-card border-2 border-ink bg-card p-6 shadow-none transition-colors duration-100 hover:bg-tint/40 roast-focus-ring"
+                  className="flex flex-col overflow-hidden rounded-card border-2 border-ink bg-card shadow-none transition-colors duration-100 hover:bg-tint/40 roast-focus-ring"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 border-b-2 border-ink/20 pb-4">
-                      <span className="min-w-0 truncate font-mono text-[15px] font-bold text-ink">
-                        {item.domain}
-                      </span>
-                      <span
-                        className={cn(
-                          "inline-flex shrink-0 -rotate-[2deg] items-center whitespace-nowrap rounded-tag border-2 px-2.5 py-1 font-mono text-[13px] font-bold tabular-nums",
-                          doneness.numeralChipClass
-                        )}
-                      >
-                        {item.score} / 100
-                      </span>
+                  <div
+                    aria-hidden="true"
+                    className={cn("h-1 w-full", doneness.barFillClass)}
+                  />
+                  <div className="flex flex-1 flex-col justify-between p-6">
+                    <div>
+                      <div className="flex items-start justify-between gap-2 border-b-2 border-ink/20 pb-4">
+                        <span className="min-w-0 truncate pt-1 font-mono text-[15px] font-bold text-ink">
+                          {item.domain}
+                        </span>
+                        <div className="flex shrink-0 flex-col items-end gap-1.5">
+                          <span
+                            className={cn(
+                              "inline-flex shrink-0 -rotate-[2deg] items-center whitespace-nowrap rounded-tag border-2 px-2.5 py-1 font-mono text-[13px] font-bold tabular-nums",
+                              doneness.numeralChipClass
+                            )}
+                          >
+                            {item.score} / 100
+                          </span>
+                          <span
+                            className={cn(
+                              "inline-flex -rotate-[3deg] items-center rounded-tag border-2 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase leading-none tracking-[0.06em]",
+                              doneness.solidClass
+                            )}
+                          >
+                            {doneness.label}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="mt-4 text-[16px] leading-[1.6] text-ink">
+                        {item.summary}
+                      </p>
                     </div>
 
-                    <p className="mt-4 text-[16px] leading-[1.6] text-ink">
-                      {item.summary}
-                    </p>
-                  </div>
-
-                  <div className="mt-6 flex items-center gap-2 font-mono text-[14px] font-bold text-ink underline decoration-2 underline-offset-4">
-                    <span>Read full teardown</span>
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="h-4 w-4 stroke-[2.5]"
-                    />
+                    <div className="mt-6 flex items-center gap-2 font-mono text-[14px] font-bold text-ink underline decoration-2 underline-offset-4">
+                      <span>Read full teardown</span>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="h-4 w-4 stroke-[2.5]"
+                      />
+                    </div>
                   </div>
                 </Link>
               );

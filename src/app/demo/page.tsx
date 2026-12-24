@@ -8,6 +8,7 @@ import { guestUsage } from "@/db/schema";
 import { resolveGuestIpFingerprint } from "@/lib/guest";
 import { getGuestIpUsed } from "@/lib/redis";
 import { getServerAccountUser } from "@/lib/serverAccount";
+import DemoLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "Try Free Demo — Roaster",
@@ -53,11 +54,7 @@ async function DemoContent({ searchParams }: DemoPageProps) {
 
 export default function DemoPage({ searchParams }: DemoPageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen" aria-busy="true" />
-      }
-    >
+    <Suspense fallback={<DemoLoading />}>
       <DemoContent searchParams={searchParams} />
     </Suspense>
   );

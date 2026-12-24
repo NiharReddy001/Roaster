@@ -24,15 +24,15 @@ const SAMPLE_PILLS = [
 const PROOF_ITEMS = [
   {
     code: "01 · LIVE SCRAPE",
-    detail: "Reads your actual H1, CTAs, and copy",
+    detail: "Reads your actual H1, CTAs, and copy.",
   },
   {
     code: "02 · 4-PILLAR SCORE",
-    detail: "Weighted 0–100 conversion rubric",
+    detail: "Weighted 0–100 conversion rubric.",
   },
   {
     code: "03 · READY REWRITES",
-    detail: "Concrete before/after hero copy",
+    detail: "Concrete before/after hero copy.",
   },
 ] as const;
 

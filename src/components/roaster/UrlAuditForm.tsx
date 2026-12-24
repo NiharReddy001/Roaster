@@ -45,10 +45,10 @@ export function UrlAuditForm({
           hasError ? "border-ember" : "border-ink"
         )}
       >
-        <div className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2 px-3">
+        <div className="flex min-h-[48px] min-w-0 flex-1 items-center gap-0.5 px-3">
           <span
             aria-hidden="true"
-            className="shrink-0 select-none font-mono text-[14px] font-bold text-ink/70"
+            className="shrink-0 select-none font-mono text-[14px] font-bold tracking-normal text-ink/70 sm:text-[15px]"
           >
             https://
           </span>
@@ -65,7 +65,7 @@ export function UrlAuditForm({
             placeholder="yourapp.com"
             autoComplete="url"
             aria-invalid={hasError || undefined}
-            className="min-h-[44px] min-w-0 flex-1 rounded-tag border-0 bg-transparent font-mono text-[15px] font-semibold text-ink placeholder:font-normal placeholder:text-ink/50 focus:outline-none sm:text-[16px]"
+            className="min-h-[44px] min-w-0 flex-1 rounded-tag border-0 bg-transparent font-mono text-[15px] font-semibold tracking-normal text-ink placeholder:font-normal placeholder:tracking-normal placeholder:text-ink/50 focus:outline-none sm:text-[16px]"
           />
         </div>
 

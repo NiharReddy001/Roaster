@@ -28,16 +28,31 @@ export default function ReportLoading() {
                 <div className="h-8 w-full rounded-[2px] border-2 border-ink/30 bg-skeleton" />
                 <div className="h-8 w-4/5 rounded-[2px] border-2 border-ink/30 bg-skeleton" />
               </div>
-              <div className="h-24 w-full rounded-[4px] border-2 border-ink bg-ink p-5 shadow-[4px_4px_0_#111111]" />
+              <div className="w-full overflow-hidden rounded-[4px] border-2 border-ink bg-ink p-4 text-paper shadow-[4px_4px_0_#111111] sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-ember"
+                    />
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-sun sm:text-xs">
+                      LIVE AUDIT PIPELINE
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-paper/75">
+                    IN PROGRESS
+                  </span>
+                </div>
+                <p className="mt-2.5 font-mono text-[11px] font-bold uppercase tracking-wide text-paper sm:text-xs">
+                  01 SCRAPING LIVE COPY → 02 SCORING 4 PILLARS → 03 WRITING HERO REWRITES
+                </p>
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-[2px] border border-paper/30 bg-paper/15">
+                  <div className="h-full w-2/3 animate-pulse rounded-[1px] bg-sun" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
-
-        <div
-          aria-hidden="true"
-          data-anim="scan-line"
-          className="pointer-events-none absolute inset-x-0 top-[44%] h-1 w-full bg-ember"
-        />
       </section>
 
       {/* 4 Pillar Summary Tiles + Breakdown Placeholder Rows */}

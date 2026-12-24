@@ -162,7 +162,7 @@ export function DashboardClient({
 
   return (
     <>
-      <div className="space-y-10">
+      <div className="space-y-6">
         {justVerified && emailVerified ? (
           <Card
             surface="paper"
@@ -179,10 +179,10 @@ export function DashboardClient({
         ) : null}
 
         {/* Account & Quota Header Card */}
-        <Card surface="paper" className="p-6 sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
+        <Card surface="paper" className="p-5">
+          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <Tag tone="sun">STARTER</Tag>
                 <Tag tone={emailVerified ? "mint" : "ember"}>
                   {emailVerified ? "VERIFIED" : "UNVERIFIED"}
@@ -191,26 +191,18 @@ export function DashboardClient({
                   {initialUser.email}
                 </span>
               </div>
-              <h2 className="font-display text-[28px] font-extrabold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[36px]">
+              <h2 className="font-display text-[26px] font-extrabold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[32px]">
                 {initialUser.name ? `${initialUser.name}'s roasts` : "Your roasts"}
               </h2>
             </div>
           </div>
 
           {/* Thick Quota Bar */}
-          <div className="mt-6 space-y-2.5 border-t-2 border-ink pt-6">
+          <div className="mt-4 space-y-2 border-t-2 border-ink pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[14px] font-bold text-ink">
+              <span className="font-mono text-[13px] font-bold text-ink sm:text-[14px]">
                 {remaining} of {maxAudits} Starter roasts remaining ({auditsUsed}{" "}
                 used)
-              </span>
-              <span
-                className={cn(
-                  "rounded-tag border-2 border-ink px-2.5 py-0.5 font-mono text-[13px] font-bold text-ink",
-                  remaining === 0 ? "bg-ember" : "bg-sun"
-                )}
-              >
-                {remaining}/{maxAudits} LEFT
               </span>
             </div>
 
@@ -287,16 +279,16 @@ export function DashboardClient({
             </div>
           </Card>
         ) : (
-          <Card surface="card" className="space-y-4 p-6 sm:p-8">
+          <Card surface="card" className="space-y-4 p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[28px]">
+              <h2 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[26px]">
                 Roast a landing page
               </h2>
-              <span className="font-mono text-[13px] font-bold text-ink">
-                {remaining === 0
-                  ? "QUOTA EXHAUSTED (0/5 LEFT)"
-                  : `${remaining} OF ${maxAudits} AVAILABLE`}
-              </span>
+              {remaining === 0 ? (
+                <span className="font-mono text-[13px] font-bold text-ember">
+                  QUOTA EXHAUSTED
+                </span>
+              ) : null}
             </div>
 
             <UrlAuditForm
@@ -379,20 +371,20 @@ export function DashboardClient({
                           <Stamp score={item.score} size="sm" />
                         </div>
 
-                        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-                          <span className="truncate font-mono text-[15px] font-bold text-ink">
-                            {item.domain}
-                          </span>
-                          <div className="flex flex-wrap items-center gap-2">
+                        <div className="mt-5 flex flex-col gap-1">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="min-w-0 truncate font-mono text-[15px] font-bold text-ink">
+                              {item.domain}
+                            </span>
                             {item.isCachedFree ? (
-                              <span className="rounded-[2px] border border-[#111111] bg-[#FAF5EB] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#111111]">
+                              <span className="shrink-0 rounded-[2px] border border-[#111111] bg-[#FAF5EB] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#111111]">
                                 CACHED · FREE
                               </span>
                             ) : null}
-                            <span className="font-mono text-[12px] text-ink">
-                              {item.createdAtLabel}
-                            </span>
                           </div>
+                          <span className="font-mono text-[12px] text-ink/60">
+                            {item.createdAtLabel}
+                          </span>
                         </div>
 
                         <div className="mt-3">

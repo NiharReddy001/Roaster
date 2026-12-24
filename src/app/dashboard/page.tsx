@@ -128,12 +128,12 @@ async function DashboardContent({ searchParams }: DashboardPageProps) {
 
 export default function DashboardPage({ searchParams }: DashboardPageProps) {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 px-6 py-10 lg:py-12">
-      <div className="border-b-2 border-[#111111] pb-5">
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-6 py-6 lg:py-7">
+      <div className="border-b-2 border-[#111111] pb-4">
         <span className="inline-flex rounded-[2px] border-2 border-[#111111] bg-sun px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
           STARTER WORKBENCH
         </span>
-        <h1 className="mt-3 font-display text-[clamp(30px,4vw,44px)] font-extrabold leading-[1.04] tracking-[-0.03em] text-[#111111]">
+        <h1 className="mt-2.5 font-display text-[clamp(30px,4vw,44px)] font-extrabold leading-[1.04] tracking-[-0.03em] text-[#111111]">
           Roaster Dashboard
         </h1>
       </div>

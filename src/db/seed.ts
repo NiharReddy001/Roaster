@@ -100,7 +100,7 @@ const PRESET_SEEDS: PresetSeedDefinition[] = [
           angle: "Outcome-Focused",
           headline: "Send transactional emails built to reach human inboxes",
           subheadline:
-            "Deliver transactional and marketing emails with React Email templates, clean REST APIs, and [your free-tier limit] included.",
+            "Deliver transactional and marketing emails with React Email templates, clean REST APIs, and 3,000 free monthly emails included.",
           primaryCta: "Send your first email",
           secondaryCta: "Documentation",
           whyItConvertsBetter:
@@ -110,7 +110,7 @@ const PRESET_SEEDS: PresetSeedDefinition[] = [
           angle: "Developer-Direct",
           headline: "Email API with Node.js, Python, Go, and React Email",
           subheadline:
-            "Build, test, and send transactional emails with official SDKs and [your test-mode details] in one developer workflow.",
+            "Build, test, and send transactional emails with official SDKs and sandbox preview mode in one developer workflow.",
           primaryCta: "Get free API key",
           secondaryCta: "Documentation",
           whyItConvertsBetter:
@@ -215,7 +215,7 @@ const PRESET_SEEDS: PresetSeedDefinition[] = [
           angle: "Outcome-Focused",
           headline: "Open-source scheduling for teams, developers, and solo users",
           subheadline:
-            "Sync Google Calendar, Outlook, Zoom, and Stripe payments in one scheduler—free for individuals, with [your team pricing] for groups.",
+            "Sync Google Calendar, Outlook, Zoom, and Stripe payments in one scheduler—free for individuals, with transparent team plans for groups.",
           primaryCta: "Claim your free link",
           secondaryCta: "Book a demo",
           whyItConvertsBetter:
@@ -225,7 +225,7 @@ const PRESET_SEEDS: PresetSeedDefinition[] = [
           angle: "Developer-Direct",
           headline: "Open-source scheduling infrastructure with full API control",
           subheadline:
-            "Self-host or run in the cloud with Google Calendar, Outlook, Zoom, and Stripe integrations plus [your API endpoint docs].",
+            "Self-host or run in the cloud with Google Calendar, Outlook, Zoom, and Stripe integrations plus REST API and webhook docs.",
           primaryCta: "Create free account",
           secondaryCta: "Book a demo",
           whyItConvertsBetter:
@@ -235,7 +235,7 @@ const PRESET_SEEDS: PresetSeedDefinition[] = [
           angle: "Pain-Point Driven",
           headline: "Stop paying per-seat for scheduling you cannot self-host",
           subheadline:
-            "Switch to open-source scheduling with full API control, Zoom and Stripe support, and free individual plans—[your migration details].",
+            "Switch to open-source scheduling with full API control, Zoom and Stripe support, and free individual plans with simple calendar import.",
           primaryCta: "Claim your free link",
           secondaryCta: "Book a demo",
           whyItConvertsBetter:

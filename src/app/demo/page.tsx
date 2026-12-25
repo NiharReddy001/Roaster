@@ -13,7 +13,7 @@ import DemoLoading from "./loading";
 export const metadata: Metadata = {
   title: "Try Free Demo — Roaster",
   description:
-    "Run 1 free live landing page conversion audit per IP, or create a verified Starter account for 5 roasts.",
+    "Run 1 free live landing page conversion audit with no account needed, or create a verified Starter account for 5 roasts.",
 };
 
 interface DemoPageProps {

@@ -3,23 +3,22 @@
 import { ArrowRight, Lock } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { getDoneness } from "@/components/ui/doneness";
 import { Tag } from "@/components/ui/Tag";
 import { useRoastAudit } from "@/hooks/useRoastAudit";
 import type { AccountUser } from "@/lib/account";
 import { cn } from "@/lib/cn";
+import { getScoreBand } from "@/lib/scoring-metadata";
+import {
+  FREE_LIVE_ROAST_LIMIT,
+  SAMPLE_TEARDOWNS,
+  STARTER_FREE_ROAST_LIMIT,
+} from "@/lib/validateRoastUrl";
 import { QuotaModal, type QuotaModalReason } from "./QuotaModal";
 import { RoastLoadingView } from "./RoastLoadingView";
-import { UrlAuditForm } from "./UrlAuditForm";
-
-const SAMPLE_PILLS = [
-  { label: "Resend · 78", score: 78, slug: "resend-com-preset" },
-  { label: "Cal.com · 68", score: 68, slug: "cal-com-preset" },
-  { label: "PostHog · 74", score: 74, slug: "posthog-com-preset" },
-] as const;
+import { RoastUrlForm } from "./RoastUrlForm";
 
 const PROOF_ITEMS = [
   {
@@ -28,7 +27,7 @@ const PROOF_ITEMS = [
   },
   {
     code: "02 · 4-PILLAR SCORE",
-    detail: "Weighted 0–100 conversion rubric.",
+    detail: "0–100 rubric across 4 conversion pillars.",
   },
   {
     code: "03 · READY REWRITES",
@@ -72,15 +71,6 @@ export function DemoWorkbench({
     },
   });
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (demoExhausted) {
-      setQuotaModalReason("GUEST_QUOTA_EXCEEDED");
-      return;
-    }
-    void submitAudit();
-  }
-
   const remaining = initialUser
     ? Math.max(0, initialUser.maxAudits - initialUser.auditsUsed)
     : 0;
@@ -96,14 +86,16 @@ export function DemoWorkbench({
           />
         ) : (
           <section
-            aria-label="Free Demo Mode"
+            aria-label="Live Roast"
             className="mx-auto max-w-3xl px-6 py-12"
           >
             <div className="overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)]">
               {/* Flush Straight Top Status Bar */}
-              <div className="flex items-center justify-between border-b-2 border-[#111111] bg-sun px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
-                <span>DEMO MODE</span>
-                <span>1 FREE ROAST PER IP</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#111111] bg-sun px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
+                <span>LIVE ROAST</span>
+                <span>
+                  {FREE_LIVE_ROAST_LIMIT} FREE LIVE ROAST · NO ACCOUNT NEEDED
+                </span>
               </div>
 
               <div className="space-y-6 p-6 sm:p-8">
@@ -147,22 +139,35 @@ export function DemoWorkbench({
                   <>
                     <div className="space-y-2.5">
                       <h1 className="font-display text-[clamp(32px,5vw,48px)] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#111111]">
-                        Try one live landing page roast.
+                        Roast a landing page live.
                       </h1>
                       <p className="text-[17px] leading-[1.6] text-[#111111]">
-                        Paste any public SaaS URL below. Each IP gets 1 free
-                        demo audit; verify a Starter account for 5 full roasts.
+                        Paste a public SaaS URL. We&apos;ll read your hero,
+                        score 4 conversion fundamentals, and rewrite it on the
+                        spot.
                       </p>
                     </div>
 
-                    <UrlAuditForm
-                      idPrefix="demo"
+                    <RoastUrlForm
+                      id="demo-roast-url"
+                      source="demo"
+                      mode="demo"
                       inputRef={inputRef}
                       url={url}
                       onUrlChange={setUrl}
-                      onSubmit={handleSubmit}
-                      disabled={demoExhausted}
                       errorMessage={errorMessage}
+                      isSubmitting={isLoading}
+                      disabled={demoExhausted}
+                      onDisabledSubmit={() =>
+                        setQuotaModalReason("GUEST_QUOTA_EXCEEDED")
+                      }
+                      onValidSubmit={(normalizedUrl) => {
+                        if (demoExhausted) {
+                          setQuotaModalReason("GUEST_QUOTA_EXCEEDED");
+                          return;
+                        }
+                        void submitAudit(normalizedUrl);
+                      }}
                     />
 
                     {demoExhausted ? (
@@ -176,18 +181,20 @@ export function DemoWorkbench({
                             className="h-5 w-5 shrink-0 stroke-[2.5] text-[#111111]"
                           />
                           <span className="font-mono text-[13px] font-bold uppercase tracking-wider text-[#111111]">
-                            IP DEMO QUOTA USED (1/1)
+                            FREE ROAST USED ({FREE_LIVE_ROAST_LIMIT}/
+                            {FREE_LIVE_ROAST_LIMIT})
                           </span>
                         </div>
 
                         <div className="space-y-2">
                           <h2 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#111111] sm:text-[28px]">
-                            Sign up &amp; verify your account for 5 roasts
+                            Sign up &amp; verify your account for{" "}
+                            {STARTER_FREE_ROAST_LIMIT} roasts
                           </h2>
                           <p className="text-[16px] leading-[1.6] text-[#111111]">
-                            Your free IP demo roast has been used. Verify a
-                            free Starter account to unlock 5 live audits and
-                            saved teardown history.
+                            Your free live roast has been used. Verify a free
+                            Starter account to unlock {STARTER_FREE_ROAST_LIMIT}{" "}
+                            live audits and saved teardown history.
                           </p>
                         </div>
 
@@ -201,7 +208,10 @@ export function DemoWorkbench({
                               className: "w-full rounded-[4px] sm:w-auto",
                             })}
                           >
-                            <span>Sign up &amp; verify for 5 roasts</span>
+                            <span>
+                              Sign up &amp; verify for{" "}
+                              {STARTER_FREE_ROAST_LIMIT} roasts
+                            </span>
                             <ArrowRight
                               aria-hidden="true"
                               className="h-4 w-4 stroke-[2.5]"
@@ -234,33 +244,6 @@ export function DemoWorkbench({
                         </div>
                       </Card>
                     ) : null}
-
-                    {/* Single Instant Samples Strip */}
-                    <div className="flex flex-wrap items-center gap-2.5 border-t-2 border-[#111111] pt-5">
-                      <span className="font-mono text-[13px] font-bold uppercase tracking-wider text-[#111111]">
-                        Instant samples:
-                      </span>
-                      {SAMPLE_PILLS.map((sample) => {
-                        const doneness = getDoneness(sample.score);
-                        return (
-                          <Link
-                            key={sample.slug}
-                            href={`/r/${sample.slug}`}
-                            prefetch={true}
-                            className="inline-flex min-h-[40px] items-center gap-2 rounded-tag border-2 border-ink bg-paper px-3 py-1 font-mono text-[13px] font-bold text-ink shadow-none transition-colors duration-100 hover:bg-tint roast-focus-ring"
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={cn(
-                                "h-3 w-3 shrink-0 rounded-[2px] border border-[#111111]",
-                                doneness.squareFillClass
-                              )}
-                            />
-                            <span>{sample.label}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
                   </>
                 )}
               </div>
@@ -281,6 +264,35 @@ export function DemoWorkbench({
                   </p>
                 </div>
               ))}
+            </div>
+
+            {/* Visually Separate Pre-Made Reports Block */}
+            <div className="mt-10 rounded-card border-2 border-dashed border-ink/40 bg-paper/70 px-5 py-4">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink/80">
+                Rather browse pre-made reports? (Uses 0 live roasts)
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2.5">
+                {SAMPLE_TEARDOWNS.map((sample) => {
+                  const band = getScoreBand(sample.score);
+                  return (
+                    <Link
+                      key={sample.slug}
+                      href={`/r/${sample.slug}`}
+                      prefetch={true}
+                      className="inline-flex min-h-[40px] items-center gap-2 rounded-tag border-2 border-ink/70 bg-card px-3 py-1 font-mono text-[13px] font-bold text-ink shadow-none transition-colors duration-100 hover:border-ink hover:bg-tint roast-focus-ring"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "h-2.5 w-2.5 shrink-0 rounded-[2px] border border-[#111111]",
+                          band.squareFillClassName
+                        )}
+                      />
+                      <span>{sample.demoLabel}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           </section>
         )}

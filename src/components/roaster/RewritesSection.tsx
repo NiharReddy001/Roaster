@@ -130,7 +130,7 @@ export function RewritesSection({
       <section
         id="rewrites"
         aria-label="Hero Copy Rewrites"
-        className="scroll-mt-24 space-y-6"
+        className="scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)] space-y-6"
       >
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>

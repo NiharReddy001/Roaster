@@ -4,7 +4,8 @@ import { AuthForm } from "@/components/roaster/AuthForm";
 
 export const metadata: Metadata = {
   title: "Log in — Roaster",
-  description: "Log in to your Starter Roaster account to view audit history.",
+  description:
+    "Log in with Google or email to run roasts in your dashboard and view saved history.",
 };
 
 export default function LoginPage() {

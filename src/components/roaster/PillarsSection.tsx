@@ -1,11 +1,20 @@
 import { Card } from "@/components/ui/Card";
-import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Stamp } from "@/components/ui/Stamp";
 import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/lib/cn";
 import type { NormalizedPillar } from "@/lib/roast";
 import { sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
+import {
+  PILLAR_BY_KEY,
+  resolvePillarKey,
+  SCORING_CONFIG,
+} from "@/lib/scoring";
+import {
+  getScoreBand,
+  PILLAR_STATUS_STRONG_THRESHOLD,
+  STATUS_LABELS,
+} from "@/lib/scoring-metadata";
 
 interface PillarsSectionProps {
   pillars: NormalizedPillar[];
@@ -18,21 +27,31 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
     <section
       id="pillars"
       aria-label="Conversion Breakdown"
-      className="scroll-mt-24 space-y-6"
+      className="scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)] space-y-6"
     >
       <div>
         <h2 className="font-display text-[clamp(36px,5vw,64px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">
           Conversion breakdown
         </h2>
         <p className="mt-3 text-[18px] font-medium leading-[1.6] text-ink">
-          Scored across four above-the-fold fundamentals, lowest score first.
+          See the exact lines we scored and why they helped or hurt.
         </p>
       </div>
 
       <div className="space-y-5">
         {sortedPillars.map((pillar) => {
-          const isStrong = pillar.score >= 80;
-          const doneness = getDoneness(pillar.score);
+          const resolvedKey = resolvePillarKey(pillar.key, pillar.name);
+          const canonical = resolvedKey ? PILLAR_BY_KEY[resolvedKey] : null;
+          const displayName = canonical?.name ?? pillar.name;
+          const displayKey = canonical?.key ?? pillar.key;
+          const weightPercent =
+            SCORING_CONFIG.weightsUsedInOverallScore &&
+            typeof canonical?.weight === "number"
+              ? Math.round(canonical.weight * 100)
+              : null;
+
+          const isStrong = pillar.score >= PILLAR_STATUS_STRONG_THRESHOLD;
+          const band = getScoreBand(pillar.score);
           const cleanQuote = sanitizeDisplayText(pillar.quote);
           const hasMissingPlaceholder =
             !cleanQuote || /none found/i.test(cleanQuote);
@@ -40,31 +59,38 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
           const diagnosis = pillar.explanation || pillar.roast || "";
 
           const tierAccentClass =
-            doneness.key === "burnt"
+            band.key === "burnt"
               ? "border-l-heat-burnt-bg"
-              : doneness.key === "raw"
+              : band.key === "raw"
                 ? "border-l-heat-raw-bg"
-                : doneness.key === "medium"
+                : band.key === "medium"
                   ? "border-l-heat-medium-bg"
                   : "border-l-heat-golden-bg";
 
           return (
             <Card
-              key={pillar.key}
-              id={`pillar-${pillar.key}`}
+              key={displayKey}
+              id={`pillar-${displayKey}`}
               surface="card"
               className={cn(
-                "scroll-mt-24 border-l-[6px] p-5 md:p-6",
+                "scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)] border-l-[6px] p-5 md:p-6",
                 tierAccentClass
               )}
             >
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center lg:gap-7">
-                {/* Left Column: Pillar Name + Big Score + Bar + Doneness */}
+                {/* Left Column: Pillar Name + Big Score + Bar + Score Band */}
                 <div className="flex flex-col justify-center gap-4 border-b-2 border-ink/15 pb-5 lg:col-span-4 lg:border-r-2 lg:border-b-0 lg:pr-6 lg:pb-0">
                   <div className="space-y-2.5">
-                    <Stamp score={pillar.score} size="sm" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Stamp score={pillar.score} size="sm" />
+                      {weightPercent !== null ? (
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-ink/65">
+                          WEIGHT {weightPercent}%
+                        </span>
+                      ) : null}
+                    </div>
                     <h3 className="font-display text-[24px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[26px]">
-                      {pillar.name}
+                      {displayName}
                     </h3>
                   </div>
 
@@ -96,7 +122,7 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                       )}
                     >
                       <Tag tone={isStrong ? "mint" : "ember"}>
-                        {isStrong ? "STRONG" : "FLAGGED"}
+                        {isStrong ? STATUS_LABELS.strong : STATUS_LABELS.flagged}
                       </Tag>
 
                       <p className="m-0 font-mono text-[13px] leading-relaxed text-[#111111] [overflow-wrap:anywhere]">
@@ -123,7 +149,7 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                         tone={isStrong ? "mint" : "sun"}
                         className="shrink-0"
                       >
-                        {isStrong ? "UPGRADE" : "FIX"}
+                        {isStrong ? STATUS_LABELS.upgrade : STATUS_LABELS.fix}
                       </Tag>
                       <p className="text-[16px] font-medium leading-relaxed text-ink [overflow-wrap:anywhere]">
                         {pillar.fix}

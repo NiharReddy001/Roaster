@@ -1,3 +1,7 @@
+import { PILLARS, type PillarKey } from "@/lib/scoring-metadata";
+
+export type { PillarKey };
+
 export type BandKey = "critical" | "needs-work" | "strong";
 
 export interface ScoreBand {
@@ -6,6 +10,11 @@ export interface ScoreBand {
   colorToken: BandKey;
 }
 
+/**
+ * @deprecated Legacy 3-band scale (<60 / 60–79 / >=80) kept only for
+ * unmigrated `ScoreRing` and `ReportCountUp` components. Use `getScoreBand`
+ * from `@/lib/scoring-metadata` for all UI band labels.
+ */
 export function getBand(score: number): ScoreBand {
   if (score < 60) {
     return { key: "critical", label: "Critical", colorToken: "critical" };
@@ -15,12 +24,6 @@ export function getBand(score: number): ScoreBand {
   }
   return { key: "strong", label: "Strong", colorToken: "strong" };
 }
-
-export type PillarKey =
-  | "5-second-clarity"
-  | "value-specificity"
-  | "cta-friction"
-  | "trust-signals";
 
 export interface NormalizedPillar {
   key: PillarKey;
@@ -50,12 +53,9 @@ export interface NormalizedAuditView {
   rewrites: NormalizedRewrite[];
 }
 
-const NAME_TO_KEY: Record<string, PillarKey> = {
-  "5-Second Clarity": "5-second-clarity",
-  "Value Specificity": "value-specificity",
-  "CTA Friction": "cta-friction",
-  "Trust Signals": "trust-signals",
-};
+const NAME_TO_KEY: Record<string, PillarKey> = Object.fromEntries(
+  PILLARS.map((pillar) => [pillar.name, pillar.key])
+) as Record<string, PillarKey>;
 
 interface RawPillarInput {
   key?: PillarKey;

@@ -68,7 +68,7 @@ export function QuotaModal({ reason, onClose }: QuotaModalProps) {
             className="font-display text-[28px] font-extrabold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[32px]"
           >
             {isGuest
-              ? "Your 1 free IP demo roast is used."
+              ? "Your free live roast is used."
               : "You've used all 5 Starter roasts."}
           </h2>
           <p className="text-[17px] leading-[1.6] text-ink">

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { notifyAccountUpdated } from "@/lib/account";
+import { validateAndNormalizeRoastUrl } from "@/lib/validateRoastUrl";
 import type { QuotaModalReason } from "@/components/roaster/QuotaModal";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -18,18 +19,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: "Log in or open /demo to run a landing page roast.",
   INTERNAL_ERROR: "Something went wrong while running the audit. Try again.",
 };
-
-function getDisplayDomain(rawInput: string): string {
-  const trimmed = rawInput.trim();
-  try {
-    const candidate = /^https?:\/\//i.test(trimmed)
-      ? trimmed
-      : `https://${trimmed}`;
-    return new URL(candidate).hostname;
-  } catch {
-    return trimmed || "yourapp.com";
-  }
-}
 
 interface UseRoastAuditOptions {
   mode: "demo" | "dashboard";
@@ -47,9 +36,7 @@ export function useRoastAudit({
   const router = useRouter();
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const [url, setUrl] = useState(
-    initialUrl ? initialUrl.replace(/^https?:\/\//i, "") : ""
-  );
+  const [url, setUrl] = useState(initialUrl ? initialUrl.trim() : "");
   const [isLoading, setIsLoading] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [submittedDomain, setSubmittedDomain] = useState("yourapp.com");
@@ -108,14 +95,20 @@ export function useRoastAudit({
     [errorMessage]
   );
 
-  const submitAudit = useCallback(async () => {
+  const clearError = useCallback(() => {
+    setErrorMessage(null);
+  }, []);
+
+  const submitAudit = useCallback(async (overrideUrl?: string) => {
     if (isLoading) {
       return;
     }
 
-    const trimmed = url.trim();
-    if (!trimmed) {
-      triggerError("INVALID_URL", "Enter a valid landing page URL.");
+    const rawCandidate = overrideUrl ?? url;
+    const validation = validateAndNormalizeRoastUrl(rawCandidate);
+    if (!validation.ok) {
+      setIsLoading(false);
+      setErrorMessage(validation.message);
       return;
     }
 
@@ -127,7 +120,7 @@ export function useRoastAudit({
 
     const loadStartMs = performance.now();
     setErrorMessage(null);
-    setSubmittedDomain(getDisplayDomain(trimmed));
+    setSubmittedDomain(validation.displayDomain);
     setActiveStep(0);
     setIsLoading(true);
 
@@ -141,7 +134,7 @@ export function useRoastAudit({
       const response = await fetch("/api/audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: trimmed, mode }),
+        body: JSON.stringify({ url: validation.normalizedUrl, mode }),
         signal: controller.signal,
       });
 
@@ -317,10 +310,12 @@ export function useRoastAudit({
   return {
     url,
     setUrl: handleUrlChange,
+    clearError,
     isLoading,
     activeStep,
     submittedDomain,
     errorMessage,
+    setErrorMessage,
     submitAudit,
     handleCancelAudit,
   };

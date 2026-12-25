@@ -6,11 +6,12 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { CopyReportLinkButton } from "@/components/roaster/CopyReportLinkButton";
 import { PillarsSection } from "@/components/roaster/PillarsSection";
+import { ReportJumpBar } from "@/components/roaster/ReportJumpBar";
+import { ReportSignupCta } from "@/components/roaster/ReportSignupCta";
 import { RewritesSection } from "@/components/roaster/RewritesSection";
 import { ScoreOdometer } from "@/components/roaster/ScoreOdometer";
 import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { getDoneness } from "@/components/ui/doneness";
 import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Stamp } from "@/components/ui/Stamp";
 import { Tag } from "@/components/ui/Tag";
@@ -19,6 +20,12 @@ import { audits } from "@/db/schema";
 import { cn } from "@/lib/cn";
 import { normalizeAuditForView } from "@/lib/roast";
 import { sanitizeCtaList, sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
+import {
+  PILLAR_BY_KEY,
+  resolvePillarKey,
+  SCORING_CONFIG,
+} from "@/lib/scoring";
+import { getScoreBand, PILLARS } from "@/lib/scoring-metadata";
 import { getServerAccountUser } from "@/lib/serverAccount";
 import ReportLoading from "./loading";
 
@@ -33,29 +40,6 @@ export async function generateStaticParams() {
     { slug: "posthog-com-preset" },
   ];
 }
-
-const SCORING_RUBRIC = [
-  {
-    name: "5-Second Clarity",
-    detail:
-      "Can a first-time visitor tell what the product is and who it serves within 5 seconds?",
-  },
-  {
-    name: "Value Specificity",
-    detail:
-      "Concrete mechanisms, numbers, or workflows vs. generic positioning claims.",
-  },
-  {
-    name: "CTA Friction",
-    detail:
-      "Whether the primary action names a concrete next step instead of generic 'Get Started'.",
-  },
-  {
-    name: "Trust Signals",
-    detail:
-      "Customer logos, compliance posture, usage volume, or transparent pricing above the fold.",
-  },
-] as const;
 
 const getCompletedAuditBySlug = cache(async (slug: string) => {
   const [audit] = await db
@@ -151,14 +135,36 @@ async function ReportContent({ params }: ReportPageProps) {
   }
 
   const report = normalizeAuditForView(audit.auditResult);
+  const canonicalPillars = report.pillars.map((pillar) => {
+    const resolvedKey = resolvePillarKey(pillar.key, pillar.name);
+    if (!resolvedKey) {
+      console.warn(
+        `[report:${audit.slug}] Unmapped pillar key=${JSON.stringify(pillar.key)} name=${JSON.stringify(pillar.name)}`
+      );
+      return {
+        ...pillar,
+        weight: null as number | null,
+      };
+    }
+
+    const meta = PILLAR_BY_KEY[resolvedKey];
+    return {
+      ...pillar,
+      key: meta.key,
+      name: meta.name,
+      weight: meta.weight,
+    };
+  });
+
   const score = audit.overallScore ?? report.overallScore;
-  const doneness = getDoneness(score);
+  const band = getScoreBand(score);
   const domain = getDomainLabel(audit.normalizedUrl);
   const scrapedData = audit.scrapedData;
 
-  const sortedPillars = [...report.pillars].sort((a, b) => a.score - b.score);
+  const sortedPillars = [...canonicalPillars].sort((a, b) => a.score - b.score);
+  const priorityPillarKey = resolvePillarKey(report.priorityPillarKey);
   const priorityPillar =
-    report.pillars.find((p) => p.key === report.priorityPillarKey) ??
+    canonicalPillars.find((p) => p.key === priorityPillarKey) ??
     sortedPillars[0];
 
   const cleanCtas = scrapedData ? sanitizeCtaList(scrapedData.ctas) : [];
@@ -168,19 +174,27 @@ async function ReportContent({ params }: ReportPageProps) {
   const ctasCount = cleanCtas.length;
   const navCount = cleanNavLinks.length;
 
-  const auditAnotherHref = initialUser ? "/dashboard" : "/demo";
+  const isAuthenticated = Boolean(initialUser);
+  const auditAnotherHref = isAuthenticated ? "/dashboard" : "/#roast";
   const { lead: verdictLead, rest: verdictRest } = splitVerdict(report.verdict);
   const useInkActionButton =
-    doneness.key === "golden" ||
-    doneness.key === "raw" ||
-    doneness.key === "burnt";
+    band.key === "golden" || band.key === "raw" || band.key === "burnt";
 
   return (
     <div>
-        {/* Full-Width Score Hero Band Coloured by Doneness */}
+        <ReportJumpBar
+          hasRewrites={report.rewrites.length > 0}
+          hasExtractedData={Boolean(scrapedData)}
+        />
+
+        {/* Full-Width Score Hero Band Coloured by Score Band */}
         <section
+          id="verdict"
           aria-label="Overall Score and Executive Verdict"
-          className={cn("w-full border-b-2 border-ink py-8 lg:py-9", doneness.bandClass)}
+          className={cn(
+            "scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)] w-full border-b-2 border-ink py-8 lg:py-9",
+            band.bandClassName
+          )}
         >
           <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
             {/* Meta Bar + Static Report Action Toolbar */}
@@ -204,7 +218,7 @@ async function ReportContent({ params }: ReportPageProps) {
                 <span
                   className={cn(
                     "rounded-tag border px-3 py-1 font-mono text-[13px] font-bold",
-                    doneness.key === "burnt"
+                    band.key === "burnt"
                       ? "border-paper/40 bg-ink/80 text-paper"
                       : "border-ink/40 bg-card/85 text-ink"
                   )}
@@ -230,7 +244,7 @@ async function ReportContent({ params }: ReportPageProps) {
                       "min-h-[44px]",
                       useInkActionButton &&
                         "border-2 bg-[#111111] text-white shadow-[3px_3px_0_0_#15110e] hover:bg-[#1f1f1f]",
-                      doneness.key === "burnt"
+                      band.key === "burnt"
                         ? "border-paper/45"
                         : useInkActionButton && "border-[#111111]"
                     ),
@@ -288,7 +302,7 @@ async function ReportContent({ params }: ReportPageProps) {
                   <div
                     className={cn(
                       "rounded-card border-2 bg-ink p-5 text-sun sm:p-6 shadow-none",
-                      doneness.key === "burnt"
+                      band.key === "burnt"
                         ? "border-sun"
                         : "border-ink"
                     )}
@@ -316,46 +330,58 @@ async function ReportContent({ params }: ReportPageProps) {
           {/* Pillar Summary: Shown ONCE as 4 Tiles Directly Under the Hero */}
           <section aria-label="Pillar Summary">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {sortedPillars.map((pillar) => (
-                <a
-                  key={pillar.key}
-                  href={`#pillar-${pillar.key}`}
-                  className="block rounded-card roast-focus-ring"
-                >
-                  <Card
-                    surface="paper"
-                    interactive
-                    className="flex h-full flex-col justify-between gap-4 bg-card/80 p-5 hover:bg-card"
-                  >
-                    <div className="flex min-h-[3.25rem] items-start justify-between gap-2">
-                      <span className="font-display text-[20px] font-extrabold leading-[1.15] text-ink">
-                        {pillar.name}
-                      </span>
-                      <Stamp score={pillar.score} size="sm" />
-                    </div>
+              {sortedPillars.map((pillar) => {
+                const weightPercent =
+                  SCORING_CONFIG.weightsUsedInOverallScore &&
+                  typeof pillar.weight === "number"
+                    ? Math.round(pillar.weight * 100)
+                    : null;
 
-                    <div className="space-y-2.5">
-                      <div className="flex items-baseline gap-1.5">
-                        <span
-                          data-anim="score-number"
-                          className="font-display text-[40px] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums"
-                        >
-                          {pillar.score}
+                return (
+                  <a
+                    key={pillar.key}
+                    href={`#pillar-${pillar.key}`}
+                    className="block rounded-card roast-focus-ring"
+                  >
+                    <Card
+                      surface="paper"
+                      interactive
+                      className="flex h-full flex-col justify-between gap-4 bg-card/80 p-5 hover:bg-card"
+                    >
+                      <div className="flex min-h-[3.25rem] items-start justify-between gap-2">
+                        <span className="font-display text-[20px] font-extrabold leading-[1.15] text-ink">
+                          {pillar.name}
                         </span>
-                        <span className="font-mono text-[14px] font-bold text-ink">
-                          /100
-                        </span>
+                        <Stamp score={pillar.score} size="sm" />
                       </div>
-                      <ScoreBar score={pillar.score} height={12} trackBg="paper" />
-                    </div>
-                  </Card>
-                </a>
-              ))}
+
+                      <div className="space-y-2.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <div className="flex items-baseline gap-1.5">
+                            <span
+                              data-anim="score-number"
+                              className="font-display text-[40px] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums"
+                            >
+                              {pillar.score}
+                            </span>
+                            <span className="font-mono text-[14px] font-bold text-ink">
+                              /100
+                            </span>
+                          </div>
+                          {weightPercent !== null ? (
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-ink/65">
+                              WEIGHT {weightPercent}%
+                            </span>
+                          ) : null}
+                        </div>
+                        <ScoreBar score={pillar.score} height={12} trackBg="paper" />
+                      </div>
+                    </Card>
+                  </a>
+                );
+              })}
             </div>
           </section>
-
-          {/* Conversion Breakdown: One Pillar Per Full-Width Row */}
-          <PillarsSection pillars={report.pillars} />
 
           {/* Hero Copy Rewrites: Segmented Tabs + Side-by-Side Before & After */}
           <RewritesSection
@@ -372,12 +398,18 @@ async function ReportContent({ params }: ReportPageProps) {
             detectedCtas={cleanCtas}
           />
 
+          {/* Post-Roast Conversion Card (Anonymous Visitors Only) */}
+          <ReportSignupCta isAuthenticated={isAuthenticated} />
+
+          {/* Conversion Breakdown: One Pillar Per Full-Width Row */}
+          <PillarsSection pillars={canonicalPillars} />
+
           {/* Extracted Page Data & Methodology Terminal Accordion */}
           {scrapedData ? (
             <section
               id="data"
               aria-label="Extracted Page Data and Methodology"
-              className="scroll-mt-24"
+              className="scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)]"
             >
               <details className="group overflow-hidden rounded-card border-2 border-ink bg-ink text-paper shadow-none">
                 <summary className="flex min-h-[64px] cursor-pointer list-none flex-wrap items-center justify-between gap-4 px-6 py-4 select-none transition-colors duration-150 hover:bg-ink roast-focus-ring [&::-webkit-details-marker]:hidden">
@@ -463,16 +495,16 @@ async function ReportContent({ params }: ReportPageProps) {
                       {"// SCORING RUBRIC"}
                     </p>
                     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {SCORING_RUBRIC.map((item) => (
+                      {PILLARS.map((item) => (
                         <div
-                          key={item.name}
+                          key={item.key}
                           className="rounded-control border-2 border-paper/25 bg-ink p-4"
                         >
                           <p className="font-display text-[18px] font-bold text-sun">
                             {item.name}
                           </p>
                           <p className="mt-1.5 font-sans text-[16px] leading-[1.55] text-paper">
-                            {item.detail}
+                            {item.homeQuestion}
                           </p>
                         </div>
                       ))}

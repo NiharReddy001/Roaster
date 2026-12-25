@@ -8,6 +8,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { notifyAccountUpdated } from "@/lib/account";
+import { STARTER_ROASTS_COUNT } from "@/lib/scoring-metadata";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -49,6 +50,8 @@ const AUTH_ERROR_COPY: Record<string, string> = {
   Default: "Could not complete authentication. Please try again.",
 };
 
+type ErrorField = "name" | "email" | "password" | "credentials" | "form" | null;
+
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -69,9 +72,26 @@ export function AuthForm({ mode }: AuthFormProps) {
         ? AUTH_ERROR_COPY[urlErrorCode] ?? AUTH_ERROR_COPY.Default
         : null
   );
+  const [errorField, setErrorField] = useState<ErrorField>(
+    verifyError === "invalid" || urlErrorCode ? "form" : null
+  );
 
   const isSignup = mode === "signup";
   const isBusy = submitting || isGooglePending;
+  const errorId = "auth-form-error";
+  const nameHasError = errorField === "name";
+  const emailHasError = errorField === "email" || errorField === "credentials";
+  const passwordHasError =
+    errorField === "password" || errorField === "credentials";
+
+  function clearError() {
+    if (errorMessage) {
+      setErrorMessage(null);
+    }
+    if (errorField) {
+      setErrorField(null);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,10 +102,12 @@ export function AuthForm({ mode }: AuthFormProps) {
     const trimmedEmail = email.trim();
     if (isSignup && !name.trim()) {
       setErrorMessage("Enter your name.");
+      setErrorField("name");
       return;
     }
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setErrorMessage("Enter a valid email address.");
+      setErrorField("email");
       return;
     }
     if (password.length < (isSignup ? 8 : 1)) {
@@ -94,10 +116,12 @@ export function AuthForm({ mode }: AuthFormProps) {
           ? "Password must be at least 8 characters."
           : "Enter your password."
       );
+      setErrorField("password");
       return;
     }
 
     setErrorMessage(null);
+    setErrorField(null);
     setSubmitting(true);
 
     try {
@@ -112,9 +136,13 @@ export function AuthForm({ mode }: AuthFormProps) {
           }),
         });
 
-        const payload = (await res.json()) as { message?: string };
+        const payload = (await res.json()) as {
+          error?: string;
+          message?: string;
+        };
         if (!res.ok) {
           setErrorMessage(payload.message ?? "Unable to create account.");
+          setErrorField(payload.error === "EMAIL_IN_USE" ? "email" : "form");
           setSubmitting(false);
           return;
         }
@@ -130,6 +158,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         setErrorMessage(
           AUTH_ERROR_COPY[result.error] ?? AUTH_ERROR_COPY.CredentialsSignin
         );
+        setErrorField("credentials");
         setSubmitting(false);
         return;
       }
@@ -139,6 +168,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       router.refresh();
     } catch {
       setErrorMessage("Unexpected error while authenticating. Try again.");
+      setErrorField("form");
       setSubmitting(false);
     }
   }
@@ -146,7 +176,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   return (
     <div className="w-full max-w-[460px] overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)]">
       <div className="border-b-2 border-[#111111] bg-sun px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
-        STARTER ACCOUNT · 5 FREE ROASTS
+        {`STARTER ACCOUNT · ${STARTER_ROASTS_COUNT} FREE ROASTS`}
       </div>
 
       <div className="p-6 sm:p-7">
@@ -156,8 +186,8 @@ export function AuthForm({ mode }: AuthFormProps) {
           </h1>
           <p className="text-[16px] leading-[1.5] text-ink">
             {isSignup
-              ? "Sign up and verify your email to unlock 5 free live roasts."
-              : "Log in to roast pages in your dashboard and view saved history."}
+              ? `Sign in with Google for instant access to ${STARTER_ROASTS_COUNT} free live roasts, or create an account with email and verify your address to unlock them. Save reports and revisit rewrites anytime.`
+              : "Log in with Google or email to run roasts in your dashboard and view saved history."}
           </p>
         </div>
 
@@ -170,7 +200,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               aria-hidden="true"
               className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.5] text-ink"
             />
-            <span>Email verified! Log in below to use your 5 Starter roasts.</span>
+            <span>{`Email verified! Log in below to use your ${STARTER_ROASTS_COUNT} Starter roasts.`}</span>
           </div>
         ) : null}
 
@@ -193,6 +223,11 @@ export function AuthForm({ mode }: AuthFormProps) {
                 : "Continue with Google"}
             </span>
           </Button>
+          {isSignup ? (
+            <p className="mt-2 text-center font-mono text-[12px] font-medium text-ink/75">
+              Fastest — no password needed
+            </p>
+          ) : null}
         </div>
 
         <div className="my-5 flex items-center gap-3">
@@ -220,9 +255,11 @@ export function AuthForm({ mode }: AuthFormProps) {
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
-                  if (errorMessage) setErrorMessage(null);
+                  clearError();
                 }}
                 placeholder="Alex Rivera"
+                error={nameHasError}
+                aria-describedby={nameHasError ? errorId : undefined}
                 className="mt-1.5"
               />
             </div>
@@ -243,10 +280,11 @@ export function AuthForm({ mode }: AuthFormProps) {
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                if (errorMessage) setErrorMessage(null);
+                clearError();
               }}
               placeholder="founder@yourapp.com"
-              error={Boolean(errorMessage)}
+              error={emailHasError}
+              aria-describedby={emailHasError ? errorId : undefined}
               className="mt-1.5"
             />
           </div>
@@ -266,25 +304,34 @@ export function AuthForm({ mode }: AuthFormProps) {
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
-                if (errorMessage) setErrorMessage(null);
+                clearError();
               }}
               placeholder={isSignup ? "At least 8 characters" : "Your password"}
-              error={Boolean(errorMessage)}
+              error={passwordHasError}
+              aria-describedby={passwordHasError ? errorId : undefined}
               className="mt-1.5"
             />
           </div>
 
           {errorMessage ? (
             <div
+              id={errorId}
               role="alert"
-              className="flex items-start gap-3 rounded-control border-2 border-ink border-l-[6px] border-l-ember bg-card px-4 py-3 text-[16px] font-semibold text-ink shadow-none"
+              aria-live="assertive"
+              className="flex items-start gap-3 rounded-control border-2 border-[#C8281C] border-l-4 bg-[#FDECE8] px-4 py-3 text-[15px] font-semibold leading-[1.4] text-ink shadow-none"
             >
               <AlertCircle
                 aria-hidden="true"
-                className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.5] text-ember"
+                className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.5] text-[#C8281C]"
               />
               <span>{errorMessage}</span>
             </div>
+          ) : null}
+
+          {isSignup ? (
+            <p className="font-mono text-[12px] font-medium text-ink/75">
+              Email signup includes a one-time verification link.
+            </p>
           ) : null}
 
           <Button

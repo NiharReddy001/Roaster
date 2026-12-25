@@ -7,6 +7,8 @@
   --color-card: #ffffff;
   --color-ink: #15110e;
   --color-ember: #ff4a1c;
+  --color-error: #c8281c;
+  --color-error-bg: #fdece8;
   --color-sun: #ffd23f;
   --color-mint: #2fd28a;
   --color-sky: #7cc8ff;
@@ -70,6 +72,8 @@
   --color-card: #ffffff;
   --color-ink: #15110e;
   --color-ember: #ff4a1c;
+  --color-error: #c8281c;
+  --color-error-bg: #fdece8;
   --color-sun: #ffd23f;
   --color-mint: #2fd28a;
   --color-sky: #7cc8ff;

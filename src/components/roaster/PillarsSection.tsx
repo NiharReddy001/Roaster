@@ -27,7 +27,7 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
     <section
       id="pillars"
       aria-label="Conversion Breakdown"
-      className="scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)] space-y-6"
+      className="scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)] space-y-6"
     >
       <div>
         <h2 className="font-display text-[clamp(36px,5vw,64px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">
@@ -73,7 +73,7 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
               id={`pillar-${displayKey}`}
               surface="card"
               className={cn(
-                "scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)] border-l-[6px] p-5 md:p-6",
+                "scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)] border-l-[6px] p-5 md:p-6",
                 tierAccentClass
               )}
             >
@@ -146,8 +146,12 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                   {pillar.fix ? (
                     <div className="flex flex-col items-start gap-3 rounded-control border-[1.5px] border-ink bg-[#FEFCE8] px-4 py-3 sm:flex-row sm:items-start">
                       <Tag
-                        tone={isStrong ? "mint" : "sun"}
-                        className="shrink-0"
+                        tone={isStrong ? "mint" : "ink"}
+                        className={cn(
+                          "shrink-0",
+                          !isStrong &&
+                            "border-[#111111] bg-[#111111] text-[#FACC15]"
+                        )}
                       >
                         {isStrong ? STATUS_LABELS.upgrade : STATUS_LABELS.fix}
                       </Tag>

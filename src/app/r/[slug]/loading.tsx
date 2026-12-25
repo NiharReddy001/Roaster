@@ -17,10 +17,16 @@ export default function ReportLoading() {
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-5">
-              <div className="h-32 w-52 rounded-[4px] border-2 border-ink bg-card shadow-[4px_4px_0_#111111] sm:h-40 sm:w-64" />
-              <div className="h-10 w-28 rounded-[2px] border-2 border-ink bg-card shadow-[3px_3px_0_#111111]" />
+          <div className="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div className="relative lg:col-span-5">
+              <div className="flex items-end gap-2">
+                <div className="h-[112px] w-[160px] rounded-[8px] border-2 border-ink/25 bg-ink/10 sm:h-[164px] sm:w-[228px] lg:h-[196px] lg:w-[268px]" />
+                <div className="mb-1 h-7 w-14 rounded-[4px] border-2 border-ink/20 bg-ink/10" />
+              </div>
+
+              <div className="-mt-3 ml-2 flex h-[56px] items-center sm:-mt-5 sm:h-[62px] lg:ml-6">
+                <div className="h-[46px] w-36 -rotate-[6deg] rounded-tag border-[3px] border-dashed border-ink/30 bg-card/60" />
+              </div>
             </div>
 
             <div className="space-y-5 lg:col-span-7">

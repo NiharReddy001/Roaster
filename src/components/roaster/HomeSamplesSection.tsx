@@ -75,54 +75,56 @@ export function HomeSamplesSection() {
               key={item.slug}
               href={`/r/${item.slug}`}
               data-anim="teardown-card"
-              className="group flex h-full flex-col rounded-card border-2 border-ink bg-card p-4 shadow-none transition-[transform,box-shadow,background-color] duration-150 hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[var(--shadow-tier-cta)] focus-visible:-translate-x-[2px] focus-visible:-translate-y-[2px] focus-visible:shadow-[var(--shadow-tier-cta)] md:p-5 roast-focus-ring"
+              className="group flex h-full flex-col justify-between rounded-card border-2 border-ink bg-card p-4 shadow-[2px_2px_0_0_#15110e] transition-all duration-150 ease-out hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_0_#15110e] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:p-5"
             >
-              {/* Top row: domain + band score pill */}
-              <div className="flex items-center justify-between gap-2 border-b-2 border-ink/15 pb-3">
-                <span className="min-w-0 truncate font-mono text-[15px] font-bold text-ink">
-                  {item.domain}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center whitespace-nowrap rounded-tag border-2 px-2 py-0.5 font-mono text-[12px] font-bold uppercase tracking-wide tabular-nums",
-                    band.badgeClassName
-                  )}
-                >
-                  {item.score} · {band.label}
-                </span>
-              </div>
-
-              {/* Verdict summary from preset report */}
-              <p className="mt-3 text-[15px] leading-[1.5] text-ink">
-                {item.verdict}
-              </p>
-
-              {/* Quoted flagged line + fix */}
-              <div className="mt-3 space-y-1 rounded-[4px] border border-ink/20 border-l-2 border-l-ink bg-paper px-3 py-2">
-                <div>
-                  <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
-                    {STATUS_LABELS.flagged}
+              <div>
+                {/* Top row: domain + band score pill */}
+                <div className="flex items-center justify-between gap-2 border-b-2 border-ink/15 pb-3">
+                  <span className="min-w-0 truncate font-mono text-[15px] font-bold text-ink">
+                    {item.domain}
                   </span>
-                  <span className="line-clamp-2 font-mono text-[12px] leading-snug text-ink/90">
-                    &ldquo;{item.flaggedQuote}&rdquo;
+                  <span
+                    className={cn(
+                      "inline-flex shrink-0 items-center whitespace-nowrap rounded-tag border-2 px-2 py-0.5 font-mono text-[12px] font-bold uppercase tracking-wide tabular-nums",
+                      band.badgeClassName
+                    )}
+                  >
+                    {item.score} · {band.label}
                   </span>
                 </div>
-                <p className="line-clamp-2 font-sans text-[13px] leading-snug text-ink">
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
-                    {STATUS_LABELS.fix}:{" "}
-                  </span>
-                  {item.flaggedFix}
+
+                {/* Verdict summary from preset report */}
+                <p className="mt-3 line-clamp-3 text-[15px] leading-[1.5] text-ink md:min-h-[4.5rem]">
+                  {item.verdict}
                 </p>
+
+                {/* Quoted flagged line + fix */}
+                <div className="mt-3 space-y-1.5 rounded-[4px] border border-ink/20 border-l-2 border-l-ink bg-paper px-3 py-2.5">
+                  <div>
+                    <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
+                      {STATUS_LABELS.flagged}
+                    </span>
+                    <span className="line-clamp-2 font-mono text-[12px] leading-snug text-ink/90 md:min-h-[2.05rem]">
+                      &ldquo;{item.flaggedQuote}&rdquo;
+                    </span>
+                  </div>
+                  <p className="line-clamp-2 font-sans text-[13px] leading-snug text-ink md:min-h-[2.2rem]">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
+                      {STATUS_LABELS.fix}:{" "}
+                    </span>
+                    {item.flaggedFix}
+                  </p>
+                </div>
               </div>
 
               {/* Card footer */}
-              <div className="mt-auto flex items-center gap-1.5 pt-3.5 font-mono text-[13px] font-bold text-ink">
+              <div className="mt-auto flex items-center gap-1.5 pt-4 font-mono text-[13px] font-bold text-ink">
                 <span className="underline decoration-2 underline-offset-4 group-hover:decoration-ember">
                   Read full teardown
                 </span>
                 <ArrowRight
                   aria-hidden="true"
-                  className="h-4 w-4 stroke-[2.5] transition-transform duration-150 group-hover:translate-x-0.5"
+                  className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-0.5"
                 />
               </div>
             </Link>

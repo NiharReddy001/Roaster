@@ -163,7 +163,7 @@ body {
   line-height: 1.6;
 }
 
-/* 3px sun focus ring with 2px ink offset on every interactive element */
+/* Consistent 2px ink focus ring with 2px offset on every interactive element */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -171,14 +171,18 @@ select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid var(--color-sun);
+  outline: 2px solid #111111;
   outline-offset: 2px;
 }
 
 .roast-focus-ring:focus-visible {
-  outline: 3px solid var(--color-sun);
+  outline: 2px solid #111111;
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--color-ink), var(--shadow-button);
+}
+
+.roast-focus-ring-light:focus-visible {
+  outline: 2px solid var(--color-sun);
+  outline-offset: 2px;
 }
 
 .roast-surface-card {
@@ -190,23 +194,44 @@ summary:focus-visible,
 
 .roast-interactive {
   transition:
-    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 150ms ease,
-    color 150ms ease,
-    border-color 150ms ease;
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    border-color 150ms ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .roast-interactive:hover:not(:disabled) {
-    transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: 7px 7px 0 0 #15110e;
   }
 }
 
 .roast-interactive:active:not(:disabled) {
-  transform: translate(4px, 4px);
+  transform: translate(2px, 2px);
   box-shadow: var(--shadow-active);
+}
+
+.roast-tactile {
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roast-tactile:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 0 #15110e;
+  }
+}
+
+.roast-tactile:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .bg-paper-grid {
@@ -302,7 +327,7 @@ summary:focus-visible,
 @keyframes roast-stamp-slam {
   0% {
     opacity: 0;
-    transform: scale(1.6) rotate(-16deg);
+    transform: scale(0.88) rotate(-6deg);
   }
   100% {
     opacity: 1;
@@ -369,12 +394,27 @@ summary:focus-visible,
   }
 }
 
+@keyframes roast-hero-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.roast-hero-switch {
+  animation: roast-hero-fade 150ms ease-out both;
+}
+
 [data-anim="verdict-stamp"] {
-  animation: roast-stamp-slam 160ms 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: roast-stamp-slam 220ms 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
 .roast-rewrite-enter {
-  animation: roast-rewrite-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: roast-rewrite-enter 150ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -384,7 +424,10 @@ summary:focus-visible,
 
   .roast-interactive,
   .roast-interactive:hover:not(:disabled),
-  .roast-interactive:active:not(:disabled) {
+  .roast-interactive:active:not(:disabled),
+  .roast-tactile,
+  .roast-tactile:hover:not(:disabled),
+  .roast-tactile:active:not(:disabled) {
     transition: none;
     transform: none;
   }
@@ -396,6 +439,7 @@ summary:focus-visible,
   [data-anim="roast-burner-dot"],
   [data-anim="hero-headline"],
   .roast-hero-card-enter,
+  .roast-hero-switch,
   .roast-marker-wipe,
   [data-anim="verdict-stamp"],
   .roast-rewrite-enter {
@@ -405,6 +449,7 @@ summary:focus-visible,
 
   [data-anim="ticker"],
   .roast-hero-card-enter,
+  .roast-hero-switch,
   .roast-rewrite-enter {
     transform: none !important;
   }

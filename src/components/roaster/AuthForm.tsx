@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -52,10 +52,19 @@ const AUTH_ERROR_COPY: Record<string, string> = {
 
 type ErrorField = "name" | "email" | "password" | "credentials" | "form" | null;
 
+function toSafeRelativePath(value: string | null): string {
+  if (!value) return "/dashboard";
+  const trimmed = value.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+  return "/dashboard";
+}
+
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = toSafeRelativePath(searchParams.get("callbackUrl"));
   const urlErrorCode = searchParams.get("error");
   const isVerifiedSuccess = searchParams.get("verified") === "1";
   const verifyError = searchParams.get("verifyError");
@@ -216,10 +225,17 @@ export function AuthForm({ mode }: AuthFormProps) {
             }}
             className="w-full rounded-[4px]"
           >
-            <GoogleMark />
+            {isGooglePending ? (
+              <Loader2
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 animate-spin stroke-[2.5] text-ink"
+              />
+            ) : (
+              <GoogleMark />
+            )}
             <span>
               {isGooglePending
-                ? "Connecting to Google…"
+                ? "Connecting to Google..."
                 : "Continue with Google"}
             </span>
           </Button>
@@ -350,7 +366,14 @@ export function AuthForm({ mode }: AuthFormProps) {
                   ? "Create Starter account"
                   : "Log in"}
             </span>
-            <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+            {submitting ? (
+              <Loader2
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 animate-spin stroke-[2.5]"
+              />
+            ) : (
+              <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+            )}
           </Button>
         </form>
 

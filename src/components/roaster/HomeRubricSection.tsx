@@ -59,32 +59,50 @@ export function HomeRubricSection() {
             data-anim="rubric-card"
             className="flex h-full flex-col rounded-card border-2 border-ink bg-card p-3.5 shadow-none sm:p-5"
           >
-            <span className="inline-flex w-fit items-center rounded-tag border border-ink bg-sun px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
-              {formatPillarBadge(index, pillar)}
-            </span>
+            <div className="flex flex-col md:min-h-[146px]">
+              <span className="inline-flex w-fit items-center rounded-tag border border-ink bg-sun px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
+                {formatPillarBadge(index, pillar)}
+              </span>
 
-            <h3 className="mt-2 font-display text-[18px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:mt-2.5 sm:text-[19px]">
-              {PILLAR_TITLES[pillar.key]}
-            </h3>
+              <h3 className="mt-2 font-display text-[18px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:mt-2.5 sm:text-[19px] md:min-h-[2.75rem]">
+                {PILLAR_TITLES[pillar.key]}
+              </h3>
 
-            <p className="mt-1 text-[14px] leading-[1.45] text-ink/90 sm:mt-1.5">
-              {pillar.summary}
-            </p>
+              <p className="mt-1 text-[14px] leading-[1.45] text-ink/90 sm:mt-1.5 md:min-h-[4.25rem]">
+                {pillar.summary}
+              </p>
+            </div>
 
-            <div className="mt-2.5 md:mt-auto md:pt-3">
-              <div className="space-y-1 rounded-[4px] border border-ink/20 bg-paper px-3 py-1.5 font-mono text-[12px] leading-snug text-ink md:py-2">
-                <p>
-                  <span className="font-bold uppercase tracking-wider text-error">
-                    <span aria-hidden="true">✕ </span>BAD:{" "}
+            <div className="mt-3 flex-1 md:mt-3">
+              <div className="flex h-full flex-col justify-start gap-2 rounded-[4px] border border-ink/20 bg-paper px-3 py-2 font-mono text-[12px] leading-snug text-ink">
+                <div className="grid grid-cols-[18px_1fr] items-start gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="font-bold leading-snug text-error"
+                  >
+                    ✕
                   </span>
-                  <span>{formatExampleQuote(pillar.exampleFlagged)}</span>
-                </p>
-                <p>
-                  <span className="font-bold uppercase tracking-wider text-ink">
-                    <span aria-hidden="true">✓ </span>FIX:{" "}
+                  <p className="m-0">
+                    <span className="font-bold uppercase tracking-wider text-error">
+                      BAD:{" "}
+                    </span>
+                    <span>{formatExampleQuote(pillar.exampleFlagged)}</span>
+                  </p>
+                </div>
+                <div className="grid grid-cols-[18px_1fr] items-start gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="font-bold leading-snug text-ink"
+                  >
+                    ✓
                   </span>
-                  <span>{formatExampleQuote(pillar.exampleFix)}</span>
-                </p>
+                  <p className="m-0">
+                    <span className="font-bold uppercase tracking-wider text-ink">
+                      FIX:{" "}
+                    </span>
+                    <span>{formatExampleQuote(pillar.exampleFix)}</span>
+                  </p>
+                </div>
               </div>
             </div>
           </article>

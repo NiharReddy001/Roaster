@@ -4,7 +4,6 @@ import { buttonStyles } from "@/components/ui/Button";
 import type { AccountUser } from "@/lib/account";
 import {
   FREE_DEMO_LIMIT_COPY,
-  STARTER_OFFER_SHORT,
   STARTER_ROASTS_COUNT,
 } from "@/lib/scoring-metadata";
 
@@ -66,8 +65,7 @@ export function HomeClosingCta({ initialUser }: HomeClosingCtaProps) {
                 </Link>
 
                 <Link
-                  href="/signup"
-                  prefetch={true}
+                  href="/#samples"
                   className={buttonStyles({
                     variant: "ghost",
                     size: "lg",
@@ -75,7 +73,7 @@ export function HomeClosingCta({ initialUser }: HomeClosingCtaProps) {
                       "w-full rounded-[4px] border-2 border-[#FAF5EB] bg-transparent text-[#FAF5EB] hover:bg-[#FAF5EB] hover:text-ink hover:border-[#FAF5EB] sm:w-auto",
                   })}
                 >
-                  <span>{STARTER_OFFER_SHORT}</span>
+                  <span>Browse sample teardowns</span>
                 </Link>
               </>
             )}

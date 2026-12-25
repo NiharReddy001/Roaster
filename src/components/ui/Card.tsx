@@ -35,7 +35,7 @@ export function Card({
         interactive &&
           (isPrimary
             ? "roast-interactive"
-            : "transition-colors duration-100 hover:border-ink"),
+            : "roast-tactile hover:border-ink"),
         className
       )}
       {...props}

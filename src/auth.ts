@@ -26,6 +26,7 @@ type DrizzleAdapterSchema = NonNullable<
 >;
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
+  trustHost: true,
   adapter: DrizzleAdapter(getDb(), {
     usersTable: users as unknown as DrizzleAdapterSchema["usersTable"],
     accountsTable: accounts as unknown as DrizzleAdapterSchema["accountsTable"],
@@ -34,6 +35,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   }),
   secret:
     process.env.AUTH_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
     (process.env.NODE_ENV !== "production"
       ? "roaster-local-dev-secret-replace-in-prod"
       : undefined),

@@ -76,13 +76,13 @@ export function SegmentedTabs<T extends string>({
             onClick={() => onChange(tab.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "flex-1 cursor-pointer whitespace-nowrap rounded-tag border-2 font-sans font-bold transition-[background-color,color,border-color] duration-150 roast-focus-ring sm:flex-initial",
+              "flex-1 cursor-pointer whitespace-nowrap rounded-tag border-2 font-sans font-bold transition-all duration-150 ease-out active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:flex-initial",
               size === "lg"
                 ? "min-h-[48px] px-4 text-[16px]"
                 : "min-h-[36px] px-3 text-[14px]",
               isActive
-                ? "border-ink bg-ink text-paper"
-                : "border-transparent bg-transparent text-ink hover:bg-sun"
+                ? "border-ink bg-ink text-paper shadow-[2px_2px_0_0_#15110e]"
+                : "border-transparent bg-transparent text-ink hover:-translate-x-[1px] hover:-translate-y-[1px] hover:border-ink/40 hover:bg-sun"
             )}
           >
             {tab.label}

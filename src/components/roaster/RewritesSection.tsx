@@ -17,12 +17,21 @@ const ANGLE_TABS: readonly TabOption<NormalizedRewrite["angle"]>[] = [
   { value: "Pain-Point Driven", label: "Pain-Point Driven" },
 ];
 
+const ANGLE_DELTA_CHIPS: Readonly<
+  Record<NormalizedRewrite["angle"], readonly string[]>
+> = {
+  "Outcome-Focused": ["+Clarity", "Outcome first", "Lower friction"],
+  "Developer-Direct": ["+Specificity", "Stack first", "Clear CTA"],
+  "Pain-Point Driven": ["+Urgency", "Concrete proof", "Lower friction"],
+};
+
 interface RewritesSectionProps {
   rewrites: NormalizedRewrite[];
   domain: string;
   currentH1: string | null;
   currentSubcopy: string | null;
   detectedCtas: string[];
+  whyItLeaks?: string | null;
 }
 
 function renderWithPlaceholders(text: string): ReactNode {
@@ -46,12 +55,28 @@ function renderWithPlaceholders(text: string): ReactNode {
   });
 }
 
+function MiniBrowserChrome({ domain }: { domain: string }) {
+  return (
+    <div className="flex h-8 items-center gap-2 border-b-2 border-ink bg-ink px-3.5 text-[#E4E4E7]">
+      <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+        <span className="h-2.5 w-2.5 rounded-full bg-ember" />
+        <span className="h-2.5 w-2.5 rounded-full bg-sun" />
+        <span className="h-2.5 w-2.5 rounded-full bg-mint" />
+      </div>
+      <span className="ml-1 truncate rounded-[3px] bg-white/10 px-2 py-0.5 font-mono text-[11px] font-bold tracking-normal text-[#E4E4E7]">
+        {domain}
+      </span>
+    </div>
+  );
+}
+
 export function RewritesSection({
   rewrites,
   domain,
   currentH1,
   currentSubcopy,
   detectedCtas,
+  whyItLeaks,
 }: RewritesSectionProps) {
   const [selectedAngle, setSelectedAngle] =
     useState<NormalizedRewrite["angle"]>("Outcome-Focused");
@@ -94,7 +119,7 @@ export function RewritesSection({
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
       }
-      copyTimerRef.current = setTimeout(() => setCopied(false), 1200);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
     } catch {
       setToastMessage("Unable to copy rewrite");
     }
@@ -124,13 +149,19 @@ export function RewritesSection({
     : "";
   const showExpandToggle =
     displayCurrentH1.length > 140 || beforeOverflowBody.length > 100;
+  const deltaChips =
+    ANGLE_DELTA_CHIPS[activeRewrite.angle] ??
+    ANGLE_DELTA_CHIPS["Outcome-Focused"];
+  const leakSummary =
+    (whyItLeaks ? sanitizeDisplayText(whyItLeaks) : "") ||
+    "Vague hero positioning and generic button copy leave first-time visitors guessing what happens next.";
 
   return (
     <>
       <section
         id="rewrites"
         aria-label="Hero Copy Rewrites"
-        className="scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)] space-y-6"
+        className="scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)] space-y-6"
       >
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
@@ -161,27 +192,29 @@ export function RewritesSection({
           role="tabpanel"
           className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
         >
-          {/* Before: Flat Recessed Paper Card with Ember BEFORE Tag */}
+          {/* Before: Browser Chrome + Top-Pinned Copy + WHY IT LEAKS SIGNUPS Strip */}
           <Card
             surface="paper"
             data-anim="rewrite-card"
             className="flex h-full flex-col overflow-hidden lg:col-span-5"
           >
-            <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-6 py-3.5">
+            <MiniBrowserChrome domain={domain} />
+
+            <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-5 py-2.5">
               <Tag tone="ember">BEFORE</Tag>
-              <span className="font-mono text-[14px] font-bold text-ink">
-                {domain}
+              <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-ink/70">
+                Live copy
               </span>
             </div>
 
-            <div className="flex flex-1 flex-col justify-between gap-6 p-6">
+            <div className="flex flex-1 flex-col justify-start gap-5 p-6">
               <div className="space-y-3">
                 <h3
                   className={cn(
                     "font-display font-extrabold tracking-[-0.025em] text-ink [overflow-wrap:anywhere]",
                     isLongBeforeHeadline
                       ? "text-xl leading-snug md:text-2xl"
-                      : "text-[24px] leading-[1.12] sm:text-[28px]",
+                      : "text-[24px] leading-[1.12] sm:text-[26px]",
                     !expandBefore && isLongBeforeHeadline && "line-clamp-4"
                   )}
                 >
@@ -207,7 +240,7 @@ export function RewritesSection({
                   <button
                     type="button"
                     onClick={() => setExpandBefore((prev) => !prev)}
-                    className="cursor-pointer font-mono text-[12px] font-bold text-ink underline decoration-2 underline-offset-4 hover:text-ember roast-focus-ring"
+                    className="cursor-pointer font-mono text-[12px] font-bold text-ink underline decoration-2 underline-offset-4 hover:text-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   >
                     {expandBefore ? "Show less" : "Show full scraped copy"}
                   </button>
@@ -215,46 +248,63 @@ export function RewritesSection({
               </div>
 
               {cleanCtas.length > 0 ? (
-                <div className="mt-auto flex flex-wrap items-center gap-2.5 pt-2">
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   {cleanCtas.slice(0, 4).map((cta, index) => (
                     <span
                       key={`${cta}-${index}`}
-                      className="inline-flex min-h-[40px] items-center rounded-control border-2 border-ink bg-card px-3.5 py-1.5 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]"
+                      className="inline-flex min-h-[42px] items-center rounded-control border-2 border-ink bg-card px-3.5 py-1.5 font-sans text-[15px] font-bold text-ink [overflow-wrap:anywhere]"
                     >
                       {cta}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="mt-auto pt-2 font-mono text-[14px] font-bold text-ink">
+                <p className="pt-1 font-mono text-[14px] font-bold text-ink">
                   No CTA button labels detected
                 </p>
               )}
             </div>
+
+            {/* Matching bottom callout strip balancing AFTER's yellow box */}
+            <div className="mt-auto border-t-2 border-ink bg-[#FEF2F2] px-5 py-4">
+              <div className="space-y-1 border-l-4 border-[#DC2626] pl-3">
+                <p className="font-sans text-[13px] font-extrabold uppercase tracking-[0.04em] text-[#991B1B]">
+                  Why it leaks signups
+                </p>
+                <p className="text-[15px] font-medium leading-[1.5] text-ink [overflow-wrap:anywhere]">
+                  {leakSummary}
+                </p>
+              </div>
+            </div>
           </Card>
 
-          {/* After: Primary Elevated White Card, Hard Shadow, Mint AFTER Tag, Why Strip + Copy Button */}
+          {/* After: Browser Chrome + Delta Chips + Top-Pinned Copy + WHY IT CONVERTS BETTER Strip */}
           <Card
             key={activeRewrite.angle}
             surface="card"
             data-anim="rewrite-card"
             className="roast-rewrite-enter flex h-full flex-col overflow-hidden lg:col-span-7"
           >
-            <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-6 py-3.5">
-              <div className="flex items-center gap-3">
-                <div className="flex shrink-0 items-center gap-2" aria-hidden="true">
-                  <span className="h-3 w-3 rounded-full border-2 border-ink bg-ink" />
-                  <span className="h-3 w-3 rounded-full border-2 border-ink bg-ember" />
-                  <span className="h-3 w-3 rounded-full border-2 border-ink bg-sun" />
-                </div>
+            <MiniBrowserChrome domain={domain} />
+
+            <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-5 py-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <Tag tone="mint">AFTER</Tag>
+                {deltaChips.map((chip) => (
+                  <span
+                    key={chip}
+                    className="inline-flex items-center rounded-[4px] border border-ink bg-card px-2 py-0.5 font-mono text-[11px] font-bold text-ink"
+                  >
+                    {chip}
+                  </span>
+                ))}
               </div>
 
               <Tag tone="sun">{activeRewrite.angle}</Tag>
             </div>
 
-            <div className="flex flex-1 flex-col justify-between gap-6 p-6">
-              <div className="space-y-4">
+            <div className="flex flex-1 flex-col justify-start gap-5 p-6">
+              <div className="space-y-3">
                 <h3 className="font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
                   {renderWithPlaceholders(activeRewrite.headline)}
                 </h3>
@@ -264,7 +314,7 @@ export function RewritesSection({
                 </p>
               </div>
 
-              <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-ember px-4 py-2 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]">
                   {activeRewrite.primaryCta}
                 </span>
@@ -277,12 +327,12 @@ export function RewritesSection({
             </div>
 
             {/* Why it converts better strip + Copy rewrite button */}
-            <div className="flex flex-col justify-between gap-4 border-t-2 border-ink bg-sun px-5 py-4 sm:flex-row sm:items-center">
+            <div className="mt-auto flex flex-col justify-between gap-4 border-t-2 border-ink bg-sun px-5 py-4 sm:flex-row sm:items-center">
               <div className="min-w-0 space-y-1">
-                <p className="font-sans text-[14px] font-extrabold uppercase tracking-[0.04em] text-ink">
+                <p className="font-sans text-[13px] font-extrabold uppercase tracking-[0.04em] text-ink">
                   Why it converts better
                 </p>
-                <p className="text-[16px] font-medium leading-[1.55] text-ink [overflow-wrap:anywhere]">
+                <p className="text-[15px] font-medium leading-[1.5] text-ink [overflow-wrap:anywhere]">
                   {activeRewrite.whyItConvertsBetter}
                 </p>
               </div>
@@ -292,8 +342,8 @@ export function RewritesSection({
                 size="md"
                 onClick={handleCopyRewrite}
                 className={cn(
-                  "w-full shrink-0 sm:w-auto",
-                  copied && "bg-mint hover:bg-mint"
+                  "w-full shrink-0 gap-2 tracking-normal sm:w-auto",
+                  copied && "bg-mint text-ink hover:bg-mint"
                 )}
               >
                 {copied ? (
@@ -307,7 +357,9 @@ export function RewritesSection({
                     className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
                   />
                 )}
-                <span>{copied ? "Copied" : "Copy rewrite"}</span>
+                <span className="whitespace-nowrap">
+                  {copied ? "Copied ✓" : "Copy rewrite"}
+                </span>
               </Button>
             </div>
           </Card>

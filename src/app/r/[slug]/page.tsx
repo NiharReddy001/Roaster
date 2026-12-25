@@ -192,7 +192,7 @@ async function ReportContent({ params }: ReportPageProps) {
           id="verdict"
           aria-label="Overall Score and Executive Verdict"
           className={cn(
-            "scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)] w-full border-b-2 border-ink py-8 lg:py-9",
+            "scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)] w-full border-b-2 border-ink py-8 lg:py-9",
             band.bandClassName
           )}
         >
@@ -274,8 +274,8 @@ async function ReportContent({ params }: ReportPageProps) {
                   </div>
                 </div>
 
-                {/* Intentional overlap: kitchen grading stamp overlaid on the score baseline */}
-                <div className="-mt-3 ml-2 sm:-mt-5 lg:ml-6">
+                {/* Fixed-height reserved slot beneath score counter prevents layout jump */}
+                <div className="-mt-3 ml-2 flex h-[56px] items-center sm:-mt-5 sm:h-[62px] lg:ml-6">
                   <Stamp
                     score={score}
                     variant="outline"
@@ -396,6 +396,12 @@ async function ReportContent({ params }: ReportPageProps) {
                 : null
             }
             detectedCtas={cleanCtas}
+            whyItLeaks={
+              priorityPillar?.explanation ||
+              priorityPillar?.roast ||
+              verdictRest ||
+              verdictLead
+            }
           />
 
           {/* Post-Roast Conversion Card (Anonymous Visitors Only) */}
@@ -404,38 +410,38 @@ async function ReportContent({ params }: ReportPageProps) {
           {/* Conversion Breakdown: One Pillar Per Full-Width Row */}
           <PillarsSection pillars={canonicalPillars} />
 
-          {/* Extracted Page Data & Methodology Terminal Accordion */}
+          {/* Extracted Page Data & Methodology Accordion */}
           {scrapedData ? (
             <section
               id="data"
               aria-label="Extracted Page Data and Methodology"
-              className="scroll-mt-[calc(var(--report-sticky-offset,130px)+12px)]"
+              className="scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)] mb-6 lg:mb-10"
             >
-              <details className="group overflow-hidden rounded-card border-2 border-ink bg-ink text-paper shadow-none">
-                <summary className="flex min-h-[64px] cursor-pointer list-none flex-wrap items-center justify-between gap-4 px-6 py-4 select-none transition-colors duration-150 hover:bg-ink roast-focus-ring [&::-webkit-details-marker]:hidden">
+              <details className="group overflow-hidden rounded-card border-2 border-ink bg-[#FAF5EB] text-ink shadow-[var(--shadow-tier-primary)]">
+                <summary className="flex min-h-[64px] cursor-pointer list-none flex-wrap items-center justify-between gap-4 px-6 py-4 select-none transition-colors duration-150 ease-out hover:bg-tint/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-black [&::-webkit-details-marker]:hidden">
                   <div className="flex items-center gap-3">
                     <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-                      <span className="h-3 w-3 rounded-[2px] border border-paper/50 bg-ember" />
-                      <span className="h-3 w-3 rounded-[2px] border border-paper/50 bg-sun" />
-                      <span className="h-3 w-3 rounded-[2px] border border-paper/50 bg-mint" />
+                      <span className="h-3 w-3 rounded-[2px] border border-ink bg-ember" />
+                      <span className="h-3 w-3 rounded-[2px] border border-ink bg-sun" />
+                      <span className="h-3 w-3 rounded-[2px] border border-ink bg-mint" />
                     </div>
-                    <span className="font-display text-[20px] font-extrabold text-paper sm:text-[22px]">
+                    <span className="font-display text-[20px] font-extrabold text-ink sm:text-[22px]">
                       Inspect extracted data &amp; methodology
                     </span>
                   </div>
 
-                  <span className="flex shrink-0 items-center gap-3 font-mono text-[14px] font-bold text-sun">
-                    <span>
+                  <span className="flex shrink-0 items-center gap-3 font-mono text-[13px] font-bold text-ink">
+                    <span className="rounded-tag border border-ink bg-card px-2 py-0.5">
                       {ctasCount} CTAs · {navCount} nav links
                     </span>
                     <ChevronDown
                       aria-hidden="true"
-                      className="h-5 w-5 transition-transform duration-150 group-open:rotate-180"
+                      className="h-5 w-5 transition-transform duration-150 ease-out group-open:rotate-180"
                     />
                   </span>
                 </summary>
 
-                <div className="space-y-8 border-t-2 border-paper/25 p-6 sm:p-8">
+                <div className="space-y-8 border-t-2 border-ink bg-ink p-6 text-paper sm:p-8">
                   <div>
                     <p className="font-mono text-[14px] font-bold uppercase tracking-[0.06em] text-sun">
                       {"// EXTRACTED PAGE FIELDS"}

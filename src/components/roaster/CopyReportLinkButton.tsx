@@ -39,7 +39,7 @@ export function CopyReportLinkButton({
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }
-      timerRef.current = setTimeout(() => setCopied(false), 1200);
+      timerRef.current = setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
@@ -51,17 +51,19 @@ export function CopyReportLinkButton({
       size="md"
       onClick={handleCopy}
       className={cn(
-        "justify-center",
-        copied && "bg-mint hover:bg-mint",
+        "justify-center gap-2 tracking-normal [word-spacing:0.06em]",
+        copied && "bg-mint text-ink hover:bg-mint",
         className
       )}
     >
       {copied ? (
-        <Check aria-hidden="true" className="h-4 w-4 stroke-[2.5] text-ink" />
+        <Check aria-hidden="true" className="h-4 w-4 shrink-0 stroke-[2.5] text-ink" />
       ) : (
-        <Link2 aria-hidden="true" className="h-4 w-4 stroke-[2.5] text-ink" />
+        <Link2 aria-hidden="true" className="h-4 w-4 shrink-0 stroke-[2.5] text-ink" />
       )}
-      <span>{copied ? "Share link copied" : "Copy share link"}</span>
+      <span className="whitespace-nowrap">
+        {copied ? "Copied ✓" : "Copy share link"}
+      </span>
     </Button>
   );
 }

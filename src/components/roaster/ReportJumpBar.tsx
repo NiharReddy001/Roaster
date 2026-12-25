@@ -19,7 +19,7 @@ export function ReportJumpBar({
 }: ReportJumpBarProps) {
   const navRef = useRef<HTMLElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState<number>(74);
-  const [stickyOffset, setStickyOffset] = useState<number>(130);
+  const [stickyOffset, setStickyOffset] = useState<number>(114);
   const [activeId, setActiveId] = useState<string>("verdict");
 
   const links = useMemo<JumpLinkItem[]>(() => {
@@ -45,7 +45,7 @@ export function ReportJumpBar({
         : 74;
       const nextBarHeight = bar
         ? Math.ceil(bar.getBoundingClientRect().height)
-        : 56;
+        : 40;
       const nextStickyOffset = nextHeaderHeight + nextBarHeight;
 
       setHeaderHeight(nextHeaderHeight);
@@ -121,10 +121,10 @@ export function ReportJumpBar({
       ref={navRef}
       aria-label="Report sections"
       style={{ top: `var(--report-header-h, ${headerHeight}px)` }}
-      className="sticky z-30 -mt-[2px] w-full border-y-2 border-ink bg-card"
+      className="sticky z-30 -mt-[2px] h-10 w-full border-y-2 border-ink bg-card"
     >
-      <div className="mx-auto flex max-w-[1200px] items-center gap-2 overflow-x-auto px-4 py-2 whitespace-nowrap [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
-        <span className="mr-1 hidden shrink-0 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-ink/65 sm:inline-block">
+      <div className="mx-auto flex h-full max-w-[1200px] items-center gap-2 overflow-x-auto px-4 whitespace-nowrap [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
+        <span className="mr-1 hidden shrink-0 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-ink/70 sm:inline-block">
           Jump to:
         </span>
 
@@ -137,9 +137,9 @@ export function ReportJumpBar({
               aria-current={isActive ? "location" : undefined}
               onClick={() => setActiveId(item.id)}
               className={cn(
-                "inline-flex min-h-[36px] shrink-0 items-center rounded-tag border-2 px-3 py-1 font-mono text-[13px] font-bold transition-colors duration-100 roast-focus-ring",
+                "inline-flex h-7 shrink-0 items-center rounded-tag border-2 px-2.5 font-mono text-[12px] font-bold transition-[transform,box-shadow] duration-150 ease-out active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black",
                 isActive
-                  ? "border-ink bg-sun text-ink"
+                  ? "border-ink bg-ink text-white"
                   : "border-transparent bg-transparent text-ink hover:border-ink hover:bg-paper"
               )}
             >

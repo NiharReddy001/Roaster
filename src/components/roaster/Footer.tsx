@@ -35,7 +35,7 @@ const SAMPLE_LINKS = [
 ] as const;
 
 const FOOTER_LINK_CLASS =
-  "inline-flex min-h-[36px] items-center rounded-[2px] text-[15px] font-medium text-paper underline decoration-paper/35 decoration-2 underline-offset-4 transition-colors duration-150 hover:text-sun hover:decoration-sun roast-focus-ring";
+  "inline-flex min-h-[36px] items-center rounded-[2px] text-[15px] font-medium text-paper no-underline hover:underline decoration-2 underline-offset-4 transition-colors duration-150 ease-out hover:text-sun hover:decoration-sun focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun";
 
 const FOOTER_HEADING_CLASS =
   "font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-sun";

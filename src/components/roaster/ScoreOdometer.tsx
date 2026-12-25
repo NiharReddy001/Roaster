@@ -1,21 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 interface ScoreOdometerProps {
   value: number;
   durationMs?: number;
+  startOnView?: boolean;
   className?: string;
 }
 
 export function ScoreOdometer({
   value,
-  durationMs = 550,
+  durationMs = 600,
+  startOnView = false,
   className,
 }: ScoreOdometerProps) {
   const target = Math.max(0, Math.min(100, Math.round(value)));
   const [display, setDisplay] = useState(target);
+  const nodeRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const prefersReduced =
@@ -28,29 +31,65 @@ export function ScoreOdometer({
     }
 
     let rafId = 0;
-    const startTime = performance.now();
+    let started = false;
+    let observer: IntersectionObserver | null = null;
 
-    function tick(now: number) {
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / durationMs);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(eased * target));
+    function startAnimation() {
+      if (started) return;
+      started = true;
+      const startTime = performance.now();
 
-      if (progress < 1) {
-        rafId = requestAnimationFrame(tick);
+      function tick(now: number) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / durationMs);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setDisplay(Math.round(eased * target));
+
+        if (progress < 1) {
+          rafId = requestAnimationFrame(tick);
+        }
       }
+
+      rafId = requestAnimationFrame(() => {
+        setDisplay(0);
+        rafId = requestAnimationFrame(tick);
+      });
     }
 
-    rafId = requestAnimationFrame(() => {
-      setDisplay(0);
-      rafId = requestAnimationFrame(tick);
-    });
+    if (startOnView && typeof IntersectionObserver !== "undefined") {
+      const node = nodeRef.current;
+      if (node) {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries[0]?.isIntersecting) {
+              startAnimation();
+              observer?.disconnect();
+            }
+          },
+          { threshold: 0.2 }
+        );
+        observer.observe(node);
+      } else {
+        startAnimation();
+      }
+    } else {
+      startAnimation();
+    }
 
-    return () => cancelAnimationFrame(rafId);
-  }, [target, durationMs]);
+    return () => {
+      observer?.disconnect();
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+      }
+    };
+  }, [target, durationMs, startOnView]);
 
   return (
-    <span data-anim="score-number" className={cn("tabular-nums", className)}>
+    <span
+      ref={nodeRef}
+      data-anim="score-number"
+      className={cn("tabular-nums", className)}
+    >
       {display}
     </span>
   );

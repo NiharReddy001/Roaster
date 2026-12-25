@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
+import { RevealScale } from "@/components/ui/MotionPrimitives";
 import type { AccountUser } from "@/lib/account";
 import {
   FREE_DEMO_LIMIT_COPY,
@@ -17,7 +18,7 @@ export function HomeClosingCta({ initialUser }: HomeClosingCtaProps) {
       aria-label="Start your landing page roast"
       className="mx-auto max-w-6xl px-6 pb-8 pt-1 md:pb-16 md:pt-2"
     >
-      <div className="rounded-card border-2 border-ink bg-ink p-5 text-paper shadow-[6px_6px_0_0_var(--color-heat-raw-bg)] md:p-10">
+      <RevealScale className="rounded-card border-2 border-ink bg-ink p-5 text-paper shadow-[6px_6px_0_0_var(--color-heat-raw-bg)] md:p-10">
         <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center lg:gap-8">
           <div className="max-w-2xl space-y-2">
             <h2 className="font-display text-[clamp(26px,4.2vw,44px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#FAF5EB]">
@@ -44,7 +45,7 @@ export function HomeClosingCta({ initialUser }: HomeClosingCtaProps) {
                 <span>Open Dashboard</span>
                 <ArrowRight
                   aria-hidden="true"
-                  className="h-4 w-4 stroke-[2.5]"
+                  className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                 />
               </Link>
             ) : (
@@ -60,7 +61,7 @@ export function HomeClosingCta({ initialUser }: HomeClosingCtaProps) {
                   <span>Roast my page free</span>
                   <ArrowRight
                     aria-hidden="true"
-                    className="h-4 w-4 stroke-[2.5]"
+                    className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                   />
                 </Link>
 
@@ -79,7 +80,7 @@ export function HomeClosingCta({ initialUser }: HomeClosingCtaProps) {
             )}
           </div>
         </div>
-      </div>
+      </RevealScale>
     </section>
   );
 }

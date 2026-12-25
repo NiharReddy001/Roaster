@@ -1,9 +1,11 @@
 "use client";
 
 import { Check, Link2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { SMOOTH_REVEAL_EASE } from "@/lib/motion";
 
 interface CopyReportLinkButtonProps {
   slug: string;
@@ -56,14 +58,31 @@ export function CopyReportLinkButton({
         className
       )}
     >
-      {copied ? (
-        <Check aria-hidden="true" className="h-4 w-4 shrink-0 stroke-[2.5] text-ink" />
-      ) : (
-        <Link2 aria-hidden="true" className="h-4 w-4 shrink-0 stroke-[2.5] text-ink" />
-      )}
-      <span className="whitespace-nowrap">
-        {copied ? "Copied ✓" : "Copy share link"}
-      </span>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={copied ? "copied" : "copy"}
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          transition={{ duration: 0.16, ease: SMOOTH_REVEAL_EASE }}
+          className="inline-flex items-center gap-2"
+        >
+          {copied ? (
+            <Check
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
+            />
+          ) : (
+            <Link2
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
+            />
+          )}
+          <span className="whitespace-nowrap">
+            {copied ? "Copied ✓" : "Copy share link"}
+          </span>
+        </motion.span>
+      </AnimatePresence>
     </Button>
   );
 }

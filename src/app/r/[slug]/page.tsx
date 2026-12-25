@@ -1,10 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { CopyReportLinkButton } from "@/components/roaster/CopyReportLinkButton";
+import { ExtractedDataAccordion } from "@/components/roaster/ExtractedDataAccordion";
 import { PillarsSection } from "@/components/roaster/PillarsSection";
 import { ReportJumpBar } from "@/components/roaster/ReportJumpBar";
 import { ReportSignupCta } from "@/components/roaster/ReportSignupCta";
@@ -12,9 +13,9 @@ import { RewritesSection } from "@/components/roaster/RewritesSection";
 import { ScoreOdometer } from "@/components/roaster/ScoreOdometer";
 import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { StaggerGroup, StaggerItem } from "@/components/ui/MotionPrimitives";
 import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Stamp } from "@/components/ui/Stamp";
-import { Tag } from "@/components/ui/Tag";
 import { db } from "@/db";
 import { audits } from "@/db/schema";
 import { cn } from "@/lib/cn";
@@ -213,8 +214,6 @@ async function ReportContent({ params }: ReportPageProps) {
                   />
                 </a>
 
-                {audit.isPreset ? <Tag tone="card">Sample</Tag> : null}
-
                 <span
                   className={cn(
                     "rounded-tag border px-3 py-1 font-mono text-[13px] font-bold",
@@ -243,7 +242,7 @@ async function ReportContent({ params }: ReportPageProps) {
                     className: cn(
                       "min-h-[44px]",
                       useInkActionButton &&
-                        "border-2 bg-[#111111] text-white shadow-[3px_3px_0_0_#15110e] hover:bg-[#1f1f1f]",
+                        "border-2 bg-[#111111] text-white shadow-[3px_3px_0_0_#15110e] hover:bg-[#1f1f1f] hover:shadow-[5px_5px_0_0_#111111]",
                       band.key === "burnt"
                         ? "border-paper/45"
                         : useInkActionButton && "border-[#111111]"
@@ -253,7 +252,7 @@ async function ReportContent({ params }: ReportPageProps) {
                   <span>Audit another page</span>
                   <ArrowRight
                     aria-hidden="true"
-                    className="h-4 w-4 stroke-[2.5]"
+                    className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                   />
                 </Link>
               </div>
@@ -261,21 +260,21 @@ async function ReportContent({ params }: ReportPageProps) {
 
             {/* Giant Score + Overlapping Tilted Stamp + Executive Verdict + Highest-Leverage Fix */}
             <div className="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-              <div className="relative lg:col-span-5">
+              <div className="relative flex flex-col gap-3 lg:col-span-5">
                 <div className="flex flex-wrap items-end gap-4">
                   <div className="flex items-baseline">
                     <ScoreOdometer
                       value={score}
-                      className="font-display text-[clamp(124px,20vw,248px)] font-extrabold leading-[0.82] tracking-[-0.055em]"
+                      className="font-display text-[clamp(124px,20vw,248px)] font-extrabold leading-[0.92] tracking-[-0.055em]"
                     />
-                    <span className="ml-1.5 font-mono text-[22px] font-bold sm:text-[26px]">
+                    <span className="ml-1.5 font-mono text-[22px] font-bold tabular-nums sm:text-[26px]">
                       /100
                     </span>
                   </div>
                 </div>
 
-                {/* Fixed-height reserved slot beneath score counter prevents layout jump */}
-                <div className="-mt-3 ml-2 flex h-[56px] items-center sm:-mt-5 sm:h-[62px] lg:ml-6">
+                {/* Fixed-height reserved slot beneath score counter prevents layout jump and rotated stamp overlap */}
+                <div className="mt-2 ml-1 flex min-h-[60px] items-center pt-1 sm:mt-3 sm:min-h-[68px] lg:ml-2">
                   <Stamp
                     score={score}
                     variant="outline"
@@ -329,7 +328,7 @@ async function ReportContent({ params }: ReportPageProps) {
         <div className="mx-auto max-w-[1200px] space-y-16 px-4 pt-8 pb-12 sm:px-6 lg:space-y-24 lg:pt-8 lg:pb-16">
           {/* Pillar Summary: Shown ONCE as 4 Tiles Directly Under the Hero */}
           <section aria-label="Pillar Summary">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StaggerGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {sortedPillars.map((pillar) => {
                 const weightPercent =
                   SCORING_CONFIG.weightsUsedInOverallScore &&
@@ -338,49 +337,50 @@ async function ReportContent({ params }: ReportPageProps) {
                     : null;
 
                 return (
-                  <a
-                    key={pillar.key}
-                    href={`#pillar-${pillar.key}`}
-                    className="block rounded-card roast-focus-ring"
-                  >
-                    <Card
-                      surface="paper"
-                      interactive
-                      className="flex h-full flex-col justify-between gap-4 bg-card/80 p-5 hover:bg-card"
+                  <StaggerItem key={pillar.key} className="h-full">
+                    <a
+                      href={`#pillar-${pillar.key}`}
+                      className="block h-full cursor-pointer rounded-card roast-focus-ring"
                     >
-                      <div className="flex min-h-[3.25rem] items-start justify-between gap-2">
-                        <span className="font-display text-[20px] font-extrabold leading-[1.15] text-ink">
-                          {pillar.name}
-                        </span>
-                        <Stamp score={pillar.score} size="sm" />
-                      </div>
-
-                      <div className="space-y-2.5">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <div className="flex items-baseline gap-1.5">
-                            <span
-                              data-anim="score-number"
-                              className="font-display text-[40px] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums"
-                            >
-                              {pillar.score}
-                            </span>
-                            <span className="font-mono text-[14px] font-bold text-ink">
-                              /100
-                            </span>
-                          </div>
-                          {weightPercent !== null ? (
-                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-ink/65">
-                              WEIGHT {weightPercent}%
-                            </span>
-                          ) : null}
+                      <Card
+                        surface="paper"
+                        interactive
+                        className="flex h-full cursor-pointer flex-col justify-between gap-4 border-2 border-black bg-white p-5 hover:bg-white"
+                      >
+                        <div className="flex min-h-[3.25rem] items-start justify-between gap-3">
+                          <span className="min-w-0 font-display text-[20px] font-extrabold leading-[1.15] text-ink">
+                            {pillar.name}
+                          </span>
+                          <Stamp score={pillar.score} size="sm" />
                         </div>
-                        <ScoreBar score={pillar.score} height={12} trackBg="paper" />
-                      </div>
-                    </Card>
-                  </a>
+
+                        <div className="space-y-2.5">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <div className="flex items-baseline gap-1.5">
+                              <ScoreOdometer
+                                value={pillar.score}
+                                durationMs={600}
+                                startOnView
+                                className="font-display text-[40px] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums"
+                              />
+                              <span className="font-mono text-[14px] font-bold tabular-nums text-ink">
+                                /100
+                              </span>
+                            </div>
+                            {weightPercent !== null ? (
+                              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] tabular-nums text-ink/65">
+                                WEIGHT {weightPercent}%
+                              </span>
+                            ) : null}
+                          </div>
+                          <ScoreBar score={pillar.score} height={12} trackBg="paper" />
+                        </div>
+                      </Card>
+                    </a>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </StaggerGroup>
           </section>
 
           {/* Hero Copy Rewrites: Segmented Tabs + Side-by-Side Before & After */}
@@ -404,9 +404,6 @@ async function ReportContent({ params }: ReportPageProps) {
             }
           />
 
-          {/* Post-Roast Conversion Card (Anonymous Visitors Only) */}
-          <ReportSignupCta isAuthenticated={isAuthenticated} />
-
           {/* Conversion Breakdown: One Pillar Per Full-Width Row */}
           <PillarsSection pillars={canonicalPillars} />
 
@@ -415,111 +412,89 @@ async function ReportContent({ params }: ReportPageProps) {
             <section
               id="data"
               aria-label="Extracted Page Data and Methodology"
-              className="scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)] mb-6 lg:mb-10"
+              className="scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)]"
             >
-              <details className="group overflow-hidden rounded-card border-2 border-ink bg-[#FAF5EB] text-ink shadow-[var(--shadow-tier-primary)]">
-                <summary className="flex min-h-[64px] cursor-pointer list-none flex-wrap items-center justify-between gap-4 px-6 py-4 select-none transition-colors duration-150 ease-out hover:bg-tint/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-black [&::-webkit-details-marker]:hidden">
-                  <div className="flex items-center gap-3">
-                    <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-                      <span className="h-3 w-3 rounded-[2px] border border-ink bg-ember" />
-                      <span className="h-3 w-3 rounded-[2px] border border-ink bg-sun" />
-                      <span className="h-3 w-3 rounded-[2px] border border-ink bg-mint" />
+              <ExtractedDataAccordion ctasCount={ctasCount} navCount={navCount}>
+                <div>
+                  <p className="font-mono text-[13px] font-bold uppercase tracking-[0.06em] text-ink/70">
+                    {"// EXTRACTED PAGE FIELDS"}
+                  </p>
+                  <dl className="mt-4 divide-y-2 divide-ink/10 rounded-card border-2 border-black bg-white px-5 font-mono text-[14px]">
+                    <div className="grid grid-cols-1 gap-1.5 py-3.5 sm:grid-cols-[180px_1fr] sm:gap-4">
+                      <dt className="font-bold text-ink/70">Final URL</dt>
+                      <dd className="text-ink [overflow-wrap:anywhere]">
+                        {scrapedData.finalUrl}
+                      </dd>
                     </div>
-                    <span className="font-display text-[20px] font-extrabold text-ink sm:text-[22px]">
-                      Inspect extracted data &amp; methodology
-                    </span>
-                  </div>
-
-                  <span className="flex shrink-0 items-center gap-3 font-mono text-[13px] font-bold text-ink">
-                    <span className="rounded-tag border border-ink bg-card px-2 py-0.5">
-                      {ctasCount} CTAs · {navCount} nav links
-                    </span>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="h-5 w-5 transition-transform duration-150 ease-out group-open:rotate-180"
-                    />
-                  </span>
-                </summary>
-
-                <div className="space-y-8 border-t-2 border-ink bg-ink p-6 text-paper sm:p-8">
-                  <div>
-                    <p className="font-mono text-[14px] font-bold uppercase tracking-[0.06em] text-sun">
-                      {"// EXTRACTED PAGE FIELDS"}
-                    </p>
-                    <dl className="mt-4 divide-y-2 divide-paper/20 border-y-2 border-paper/20 font-mono text-[14px]">
-                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-                        <dt className="font-bold text-sun">Final URL</dt>
-                        <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.finalUrl}
-                        </dd>
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-                        <dt className="font-bold text-sun">Title</dt>
-                        <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.title
-                            ? sanitizeDisplayText(scrapedData.title)
-                            : "None"}
-                        </dd>
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-                        <dt className="font-bold text-sun">H1</dt>
-                        <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.h1
-                            ? sanitizeDisplayText(scrapedData.h1)
-                            : "None detected"}
-                        </dd>
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-                        <dt className="font-bold text-sun">Meta Description</dt>
-                        <dd className="text-paper [overflow-wrap:anywhere]">
-                          {scrapedData.metaDescription
-                            ? sanitizeDisplayText(scrapedData.metaDescription)
-                            : "None detected"}
-                        </dd>
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-                        <dt className="font-bold text-sun">CTAs</dt>
-                        <dd className="text-paper [overflow-wrap:anywhere]">
-                          {cleanCtas.length > 0
-                            ? cleanCtas.join(" • ")
-                            : "None detected"}
-                        </dd>
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-                        <dt className="font-bold text-sun">Nav Links</dt>
-                        <dd className="text-paper [overflow-wrap:anywhere]">
-                          {cleanNavLinks.length > 0
-                            ? cleanNavLinks.join(" • ")
-                            : "None detected"}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-
-                  <div>
-                    <p className="font-mono text-[14px] font-bold uppercase tracking-[0.06em] text-sun">
-                      {"// SCORING RUBRIC"}
-                    </p>
-                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {PILLARS.map((item) => (
-                        <div
-                          key={item.key}
-                          className="rounded-control border-2 border-paper/25 bg-ink p-4"
-                        >
-                          <p className="font-display text-[18px] font-bold text-sun">
-                            {item.name}
-                          </p>
-                          <p className="mt-1.5 font-sans text-[16px] leading-[1.55] text-paper">
-                            {item.homeQuestion}
-                          </p>
-                        </div>
-                      ))}
+                    <div className="grid grid-cols-1 gap-1.5 py-3.5 sm:grid-cols-[180px_1fr] sm:gap-4">
+                      <dt className="font-bold text-ink/70">Title</dt>
+                      <dd className="text-ink [overflow-wrap:anywhere]">
+                        {scrapedData.title
+                          ? sanitizeDisplayText(scrapedData.title)
+                          : "None"}
+                      </dd>
                     </div>
+                    <div className="grid grid-cols-1 gap-1.5 py-3.5 sm:grid-cols-[180px_1fr] sm:gap-4">
+                      <dt className="font-bold text-ink/70">H1</dt>
+                      <dd className="text-ink [overflow-wrap:anywhere]">
+                        {scrapedData.h1
+                          ? sanitizeDisplayText(scrapedData.h1)
+                          : "None detected"}
+                      </dd>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5 py-3.5 sm:grid-cols-[180px_1fr] sm:gap-4">
+                      <dt className="font-bold text-ink/70">Meta Description</dt>
+                      <dd className="text-ink [overflow-wrap:anywhere]">
+                        {scrapedData.metaDescription
+                          ? sanitizeDisplayText(scrapedData.metaDescription)
+                          : "None detected"}
+                      </dd>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5 py-3.5 sm:grid-cols-[180px_1fr] sm:gap-4">
+                      <dt className="font-bold text-ink/70">CTAs</dt>
+                      <dd className="text-ink [overflow-wrap:anywhere]">
+                        {cleanCtas.length > 0
+                          ? cleanCtas.join(" • ")
+                          : "None detected"}
+                      </dd>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5 py-3.5 sm:grid-cols-[180px_1fr] sm:gap-4">
+                      <dt className="font-bold text-ink/70">Nav Links</dt>
+                      <dd className="text-ink [overflow-wrap:anywhere]">
+                        {cleanNavLinks.length > 0
+                          ? cleanNavLinks.join(" • ")
+                          : "None detected"}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div>
+                  <p className="font-mono text-[13px] font-bold uppercase tracking-[0.06em] text-ink/70">
+                    {"// SCORING RUBRIC"}
+                  </p>
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {PILLARS.map((item) => (
+                      <div
+                        key={item.key}
+                        className="rounded-control border-2 border-black bg-white p-4"
+                      >
+                        <p className="font-display text-[18px] font-bold text-ink">
+                          {item.name}
+                        </p>
+                        <p className="mt-1.5 font-sans text-[15px] leading-[1.55] text-ink/85">
+                          {item.homeQuestion}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </details>
+              </ExtractedDataAccordion>
             </section>
           ) : null}
+
+          {/* Post-Roast Conversion Card (Anonymous Visitors Only) */}
+          <ReportSignupCta isAuthenticated={isAuthenticated} />
         </div>
     </div>
   );

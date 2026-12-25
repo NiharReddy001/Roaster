@@ -203,8 +203,8 @@ summary:focus-visible,
 
 @media (hover: hover) and (pointer: fine) {
   .roast-interactive:hover:not(:disabled) {
-    transform: translate(-1px, -1px);
-    box-shadow: 7px 7px 0 0 #15110e;
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 0 #111111;
   }
 }
 
@@ -224,8 +224,8 @@ summary:focus-visible,
 
 @media (hover: hover) and (pointer: fine) {
   .roast-tactile:hover:not(:disabled) {
-    transform: translate(-1px, -1px);
-    box-shadow: 3px 3px 0 0 #15110e;
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 0 #111111;
   }
 }
 
@@ -427,8 +427,14 @@ summary:focus-visible,
   .roast-interactive:active:not(:disabled),
   .roast-tactile,
   .roast-tactile:hover:not(:disabled),
-  .roast-tactile:active:not(:disabled) {
-    transition: none;
+  .roast-tactile:active:not(:disabled),
+  button,
+  button:hover,
+  button:active,
+  a,
+  a:hover,
+  a:active {
+    transition-duration: 0.01ms !important;
     transform: none;
   }
 

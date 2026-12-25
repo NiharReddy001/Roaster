@@ -1,5 +1,6 @@
 import { ArrowRight, CheckCircle2, History, Link2, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { MountReveal } from "@/components/ui/MotionPrimitives";
 import { cn } from "@/lib/cn";
 import { getScoreBand, STARTER_ROASTS_COUNT } from "@/lib/scoring-metadata";
 
@@ -12,58 +13,67 @@ const HISTORY_PREVIEW = [
 export function AuthCardFallback({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";
   return (
-    <div className="w-full max-w-[460px] overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)]">
-      <div className="border-b-2 border-[#111111] bg-sun px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
+    <div className="mx-auto flex h-full w-full max-w-[460px] flex-col overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)] lg:max-w-none">
+      <div className="shrink-0 border-b-2 border-[#111111] bg-sun px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
         {`STARTER ACCOUNT · ${STARTER_ROASTS_COUNT} FREE ROASTS`}
       </div>
 
-      <div className="p-6 sm:p-7">
-        <div className="space-y-1.5">
-          <h1 className="font-display text-[30px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[34px]">
-            {isSignup ? "Create Starter account" : "Welcome back"}
-          </h1>
-          <p className="text-[16px] leading-[1.5] text-ink">
-            {isSignup
-              ? `Sign in with Google for instant access to ${STARTER_ROASTS_COUNT} free live roasts, or create an account with email and verify your address to unlock them. Save reports and revisit rewrites anytime.`
-              : "Log in with Google or email to run roasts in your dashboard and view saved history."}
-          </p>
-        </div>
-
-        <div className="mt-5">
-          <div className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[4px] border-2 border-ink bg-card px-5 font-sans text-[17px] font-bold text-ink shadow-[2px_2px_0_0_#15110e]">
-            <span>Continue with Google</span>
+      <div className="flex flex-1 flex-col justify-between px-5 py-4 sm:px-6 sm:py-5">
+        <div>
+          <div className="space-y-1">
+            <h1 className="font-display text-[28px] font-extrabold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[30px]">
+              {isSignup ? "Create Starter account" : "Welcome back"}
+            </h1>
+            <p className="text-[14px] leading-[1.45] text-ink/85">
+              {isSignup
+                ? `Use Google for instant access to ${STARTER_ROASTS_COUNT} free live roasts, or verify your email below.`
+                : "Log in with Google or email to run roasts and view saved history."}
+            </p>
           </div>
-        </div>
 
-        <div className="my-5 flex items-center gap-3">
-          <span className="h-0.5 flex-1 bg-ink" />
-          <span className="font-mono text-[13px] font-bold uppercase text-ink">
-            OR
-          </span>
-          <span className="h-0.5 flex-1 bg-ink" />
-        </div>
-
-        <div className="space-y-3.5">
-          {isSignup ? (
-            <div>
-              <div className="h-5 w-16 rounded-[2px] bg-ink/15" />
-              <div className="mt-1.5 h-[48px] w-full rounded-control border-2 border-ink bg-card" />
+          <div className="mt-4">
+            <div className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[4px] border-2 border-ink bg-card px-4 font-sans text-[15px] font-bold text-ink shadow-[2px_2px_0_0_#15110e]">
+              <span>Continue with Google</span>
             </div>
-          ) : null}
-          <div>
-            <div className="h-5 w-14 rounded-[2px] bg-ink/15" />
-            <div className="mt-1.5 h-[48px] w-full rounded-control border-2 border-ink bg-card" />
           </div>
-          <div>
-            <div className="h-5 w-20 rounded-[2px] bg-ink/15" />
-            <div className="mt-1.5 h-[48px] w-full rounded-control border-2 border-ink bg-card" />
+
+          <div className="my-3 flex items-center gap-3">
+            <span className="h-0.5 flex-1 bg-ink" />
+            <span className="font-mono text-[12px] font-bold uppercase text-ink">
+              OR
+            </span>
+            <span className="h-0.5 flex-1 bg-ink" />
           </div>
-          <div className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-control border-2 border-ink bg-ember px-5 font-sans text-[17px] font-bold text-ink shadow-[var(--shadow-tier-cta)]">
-            <span>{isSignup ? "Create Starter account" : "Log in"}</span>
+
+          <div className="space-y-3">
+            {isSignup ? (
+              <div>
+                <div className="h-5 w-14 rounded-[2px] bg-ink/15" />
+                <div className="mt-1 h-[44px] w-full rounded-control border-2 border-ink bg-card" />
+              </div>
+            ) : null}
+            <div>
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="h-5 w-12 rounded-[2px] bg-ink/15" />
+                {isSignup ? (
+                  <span className="font-mono text-[11px] font-medium text-ink/65">
+                    Includes verification link
+                  </span>
+                ) : null}
+              </div>
+              <div className="mt-1 h-[44px] w-full rounded-control border-2 border-ink bg-card" />
+            </div>
+            <div>
+              <div className="h-5 w-20 rounded-[2px] bg-ink/15" />
+              <div className="mt-1 h-[44px] w-full rounded-control border-2 border-ink bg-card" />
+            </div>
+            <div className="mt-1 flex min-h-[44px] w-full items-center justify-center rounded-control border-2 border-ink bg-ember px-4 font-sans text-[15px] font-bold text-ink shadow-[var(--shadow-tier-cta)]">
+              <span>{isSignup ? "Create Starter account" : "Log in"}</span>
+            </div>
           </div>
         </div>
 
-        <p className="mt-5 border-t-2 border-[#111111] pt-4 text-[15px] text-ink">
+        <p className="mt-4 border-t-2 border-[#111111] pt-3 text-[14px] text-ink">
           {isSignup ? "Already have an account? " : "New here? "}
           <span className="font-bold underline decoration-2 underline-offset-4">
             {isSignup ? "Log in" : "Create a free account"}
@@ -76,16 +86,17 @@ export function AuthCardFallback({ mode }: { mode: "login" | "signup" }) {
 
 export function AuthUnlocksCard() {
   return (
-    <aside
-      aria-label="What signing in unlocks"
-      className="w-full overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)]"
-    >
-      <div className="flex items-center justify-between border-b-2 border-ink bg-ink px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-paper">
+    <MountReveal delay={0.06} className="h-full">
+      <aside
+        aria-label="What signing in unlocks"
+        className="mx-auto flex h-full w-full max-w-[460px] flex-col overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)] lg:max-w-none"
+      >
+      <div className="flex shrink-0 items-center justify-between border-b-2 border-ink bg-ink px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-paper">
         <span>WHAT YOU UNLOCK</span>
         <span className="text-sun">FREE STARTER</span>
       </div>
 
-      <div className="space-y-5 p-6">
+      <div className="flex flex-1 flex-col justify-between gap-4 px-5 py-4 sm:px-6 sm:py-5">
         <ul className="space-y-3">
           <li className="flex items-start gap-3">
             <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border-2 border-ink bg-sun text-ink">
@@ -147,7 +158,8 @@ export function AuthUnlocksCard() {
                 <Link
                   key={item.slug}
                   href={`/r/${item.slug}`}
-                  className="group flex items-center justify-between gap-3 rounded-[6px] border-2 border-ink bg-card px-3 py-2 shadow-[2px_2px_0_0_#15110e] transition-all duration-150 ease-out hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[3px_3px_0_0_#15110e] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  prefetch={true}
+                  className="group flex items-center justify-between gap-3 rounded-[6px] border-2 border-ink bg-card px-3 py-2 shadow-[2px_2px_0_0_#15110e] transition-[transform,box-shadow,background-color] duration-150 ease-out hover:-translate-x-[2px] hover:-translate-y-[2px] hover:bg-tint/60 hover:shadow-[6px_6px_0_0_#111111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0"
                 >
                   <span className="min-w-0 truncate font-mono text-[13px] font-bold text-ink">
                     {item.domain}
@@ -164,7 +176,7 @@ export function AuthUnlocksCard() {
                     </span>
                     <ArrowRight
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 text-ink/60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
+                      className="h-3.5 w-3.5 text-ink/60 transition-transform duration-150 ease-out group-hover:translate-x-1 group-hover:text-ink motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                     />
                   </div>
                 </Link>
@@ -173,6 +185,7 @@ export function AuthUnlocksCard() {
           </div>
         </div>
       </div>
-    </aside>
+      </aside>
+    </MountReveal>
   );
 }

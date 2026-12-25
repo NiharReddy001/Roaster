@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { motion } from "motion/react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,6 +9,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { notifyAccountUpdated } from "@/lib/account";
+import { SMOOTH_REVEAL_EASE } from "@/lib/motion";
 import { STARTER_ROASTS_COUNT } from "@/lib/scoring-metadata";
 
 interface AuthFormProps {
@@ -183,201 +185,207 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <div className="w-full max-w-[460px] overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)]">
-      <div className="border-b-2 border-[#111111] bg-sun px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.32, ease: SMOOTH_REVEAL_EASE }}
+      className="mx-auto flex h-full w-full max-w-[460px] flex-col overflow-hidden rounded-card border-2 border-ink bg-card shadow-[var(--shadow-tier-primary)] lg:max-w-none"
+    >
+      <div className="shrink-0 border-b-2 border-[#111111] bg-sun px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#111111]">
         {`STARTER ACCOUNT · ${STARTER_ROASTS_COUNT} FREE ROASTS`}
       </div>
 
-      <div className="p-6 sm:p-7">
-        <div className="space-y-1.5">
-          <h1 className="font-display text-[30px] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[34px]">
-            {isSignup ? "Create Starter account" : "Welcome back"}
-          </h1>
-          <p className="text-[16px] leading-[1.5] text-ink">
-            {isSignup
-              ? `Sign in with Google for instant access to ${STARTER_ROASTS_COUNT} free live roasts, or create an account with email and verify your address to unlock them. Save reports and revisit rewrites anytime.`
-              : "Log in with Google or email to run roasts in your dashboard and view saved history."}
-          </p>
-        </div>
-
-        {isVerifiedSuccess ? (
-          <div
-            role="status"
-            className="mt-4 flex items-start gap-3 rounded-control border-2 border-ink bg-mint px-4 py-3 text-[15px] font-bold text-ink shadow-none"
-          >
-            <CheckCircle2
-              aria-hidden="true"
-              className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.5] text-ink"
-            />
-            <span>{`Email verified! Log in below to use your ${STARTER_ROASTS_COUNT} Starter roasts.`}</span>
-          </div>
-        ) : null}
-
-        <div className="mt-5">
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            disabled={isBusy}
-            onClick={() => {
-              setIsGooglePending(true);
-              void signIn("google", { callbackUrl });
-            }}
-            className="w-full rounded-[4px]"
-          >
-            {isGooglePending ? (
-              <Loader2
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 animate-spin stroke-[2.5] text-ink"
-              />
-            ) : (
-              <GoogleMark />
-            )}
-            <span>
-              {isGooglePending
-                ? "Connecting to Google..."
-                : "Continue with Google"}
-            </span>
-          </Button>
-          {isSignup ? (
-            <p className="mt-2 text-center font-mono text-[12px] font-medium text-ink/75">
-              Fastest — no password needed
+      <div className="flex flex-1 flex-col justify-between px-5 py-4 sm:px-6 sm:py-5">
+        <div>
+          <div className="space-y-1">
+            <h1 className="font-display text-[28px] font-extrabold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[30px]">
+              {isSignup ? "Create Starter account" : "Welcome back"}
+            </h1>
+            <p className="text-[14px] leading-[1.45] text-ink/85">
+              {isSignup
+                ? `Use Google for instant access to ${STARTER_ROASTS_COUNT} free live roasts, or verify your email below.`
+                : "Log in with Google or email to run roasts and view saved history."}
             </p>
+          </div>
+
+          {isVerifiedSuccess ? (
+            <div
+              role="status"
+              className="mt-3 flex items-start gap-2.5 rounded-control border-2 border-ink bg-mint px-3.5 py-2.5 text-[14px] font-bold leading-snug text-ink shadow-none"
+            >
+              <CheckCircle2
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 stroke-[2.5] text-ink"
+              />
+              <span>{`Email verified! Log in below to use your ${STARTER_ROASTS_COUNT} Starter roasts.`}</span>
+            </div>
           ) : null}
-        </div>
 
-        <div className="my-5 flex items-center gap-3">
-          <span className="h-0.5 flex-1 bg-ink" />
-          <span className="font-mono text-[13px] font-bold uppercase text-ink">
-            OR
-          </span>
-          <span className="h-0.5 flex-1 bg-ink" />
-        </div>
+          <div className="mt-4">
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              disabled={isBusy}
+              onClick={() => {
+                setIsGooglePending(true);
+                void signIn("google", { callbackUrl });
+              }}
+              className="min-h-[44px] w-full rounded-[4px] text-[15px]"
+            >
+              {isGooglePending ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 animate-spin stroke-[2.5] text-ink"
+                />
+              ) : (
+                <GoogleMark />
+              )}
+              <span>
+                {isGooglePending
+                  ? "Connecting to Google..."
+                  : "Continue with Google"}
+              </span>
+            </Button>
+          </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-          {isSignup ? (
+          <div className="my-3 flex items-center gap-3">
+            <span className="h-0.5 flex-1 bg-ink" />
+            <span className="font-mono text-[12px] font-bold uppercase text-ink">
+              OR
+            </span>
+            <span className="h-0.5 flex-1 bg-ink" />
+          </div>
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-3">
+            {isSignup ? (
+              <div>
+                <label
+                  htmlFor="auth-name"
+                  className="block font-sans text-[14px] font-bold leading-5 text-ink"
+                >
+                  Name
+                </label>
+                <Input
+                  id="auth-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    clearError();
+                  }}
+                  placeholder="Alex Rivera"
+                  error={nameHasError}
+                  aria-describedby={nameHasError ? errorId : undefined}
+                  className="mt-1 min-h-[44px] py-2 text-[15px]"
+                />
+              </div>
+            ) : null}
+
             <div>
-              <label
-                htmlFor="auth-name"
-                className="block font-sans text-[16px] font-bold text-ink"
-              >
-                Name
-              </label>
+              <div className="flex items-baseline justify-between gap-2">
+                <label
+                  htmlFor="auth-email"
+                  className="block font-sans text-[14px] font-bold leading-5 text-ink"
+                >
+                  Email
+                </label>
+                {isSignup ? (
+                  <span className="font-mono text-[11px] font-medium text-ink/65">
+                    Includes verification link
+                  </span>
+                ) : null}
+              </div>
               <Input
-                id="auth-name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                value={name}
+                id="auth-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={email}
                 onChange={(e) => {
-                  setName(e.target.value);
+                  setEmail(e.target.value);
                   clearError();
                 }}
-                placeholder="Alex Rivera"
-                error={nameHasError}
-                aria-describedby={nameHasError ? errorId : undefined}
-                className="mt-1.5"
+                placeholder="founder@yourapp.com"
+                error={emailHasError}
+                aria-describedby={emailHasError ? errorId : undefined}
+                className="mt-1 min-h-[44px] py-2 text-[15px]"
               />
             </div>
-          ) : null}
 
-          <div>
-            <label
-              htmlFor="auth-email"
-              className="block font-sans text-[16px] font-bold text-ink"
-            >
-              Email
-            </label>
-            <Input
-              id="auth-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                clearError();
-              }}
-              placeholder="founder@yourapp.com"
-              error={emailHasError}
-              aria-describedby={emailHasError ? errorId : undefined}
-              className="mt-1.5"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="auth-password"
-              className="block font-sans text-[16px] font-bold text-ink"
-            >
-              Password
-            </label>
-            <Input
-              id="auth-password"
-              name="password"
-              type="password"
-              autoComplete={isSignup ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                clearError();
-              }}
-              placeholder={isSignup ? "At least 8 characters" : "Your password"}
-              error={passwordHasError}
-              aria-describedby={passwordHasError ? errorId : undefined}
-              className="mt-1.5"
-            />
-          </div>
-
-          {errorMessage ? (
-            <div
-              id={errorId}
-              role="alert"
-              aria-live="assertive"
-              className="flex items-start gap-3 rounded-control border-2 border-[#C8281C] border-l-4 bg-[#FDECE8] px-4 py-3 text-[15px] font-semibold leading-[1.4] text-ink shadow-none"
-            >
-              <AlertCircle
-                aria-hidden="true"
-                className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.5] text-[#C8281C]"
+            <div>
+              <label
+                htmlFor="auth-password"
+                className="block font-sans text-[14px] font-bold leading-5 text-ink"
+              >
+                Password
+              </label>
+              <Input
+                id="auth-password"
+                name="password"
+                type="password"
+                autoComplete={isSignup ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearError();
+                }}
+                placeholder={isSignup ? "At least 8 characters" : "Your password"}
+                error={passwordHasError}
+                aria-describedby={passwordHasError ? errorId : undefined}
+                className="mt-1 min-h-[44px] py-2 text-[15px]"
               />
-              <span>{errorMessage}</span>
             </div>
-          ) : null}
 
-          {isSignup ? (
-            <p className="font-mono text-[12px] font-medium text-ink/75">
-              Email signup includes a one-time verification link.
-            </p>
-          ) : null}
+            {errorMessage ? (
+              <div
+                id={errorId}
+                role="alert"
+                aria-live="assertive"
+                className="flex items-start gap-2.5 rounded-control border-2 border-[#C8281C] border-l-4 bg-[#FDECE8] px-3.5 py-2.5 text-[14px] font-semibold leading-snug text-ink shadow-none"
+              >
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 stroke-[2.5] text-[#C8281C]"
+                />
+                <span>{errorMessage}</span>
+              </div>
+            ) : null}
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={isBusy}
-            className="mt-2 w-full"
-          >
-            <span>
-              {submitting
-                ? isSignup
-                  ? "Creating account…"
-                  : "Signing in…"
-                : isSignup
-                  ? "Create Starter account"
-                  : "Log in"}
-            </span>
-            {submitting ? (
-              <Loader2
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 animate-spin stroke-[2.5]"
-              />
-            ) : (
-              <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-            )}
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={isBusy}
+              className="mt-1 min-h-[44px] w-full text-[15px]"
+            >
+              <span>
+                {submitting
+                  ? isSignup
+                    ? "Creating account…"
+                    : "Signing in…"
+                  : isSignup
+                    ? "Create Starter account"
+                    : "Log in"}
+              </span>
+              {submitting ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 animate-spin stroke-[2.5]"
+                />
+              ) : (
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                />
+              )}
+            </Button>
+          </form>
+        </div>
 
-        <p className="mt-5 border-t-2 border-[#111111] pt-4 text-[15px] text-ink">
+        <p className="mt-4 border-t-2 border-[#111111] pt-3 text-[14px] text-ink">
           {isSignup ? "Already have an account? " : "New here? "}
           <Link
             href={isSignup ? "/login" : "/signup"}
@@ -388,6 +396,6 @@ export function AuthForm({ mode }: AuthFormProps) {
           </Link>
         </p>
       </div>
-    </div>
+    </motion.div>
   );
 }

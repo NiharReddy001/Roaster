@@ -1,7 +1,7 @@
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { StaggerGroup, StaggerItem } from "@/components/ui/MotionPrimitives";
 import { cn } from "@/lib/cn";
 import { getScoreBand, STATUS_LABELS } from "@/lib/scoring-metadata";
+import { PendingArrow, PendingLink } from "./PendingLink";
 
 /**
  * Verified from preset definitions in `src/db/seed.ts` (avoiding direct import
@@ -67,17 +67,17 @@ export function HomeSamplesSection() {
         </p>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 items-stretch gap-3.5 md:mt-7 md:grid-cols-3 md:gap-5">
+      <StaggerGroup className="mt-4 grid grid-cols-1 items-stretch gap-3.5 md:mt-7 md:grid-cols-3 md:gap-5">
         {SAMPLE_TEARDOWNS.map((item) => {
           const band = getScoreBand(item.score);
           return (
-            <Link
-              key={item.slug}
-              href={`/r/${item.slug}`}
-              data-anim="teardown-card"
-              className="group flex h-full flex-col justify-between rounded-card border-2 border-ink bg-card p-4 shadow-[2px_2px_0_0_#15110e] transition-all duration-150 ease-out hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_0_#15110e] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black md:p-5"
-            >
-              <div>
+            <StaggerItem key={item.slug} className="h-full">
+              <PendingLink
+                href={`/r/${item.slug}`}
+                prefetch={true}
+                data-anim="teardown-card"
+                className="group flex h-full flex-col rounded-card border-2 border-ink bg-card p-4 shadow-[2px_2px_0_0_#15110e] transition-[transform,box-shadow] duration-150 ease-out hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_0_#111111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 md:p-5"
+              >
                 {/* Top row: domain + band score pill */}
                 <div className="flex items-center justify-between gap-2 border-b-2 border-ink/15 pb-3">
                   <span className="min-w-0 truncate font-mono text-[15px] font-bold text-ink">
@@ -94,43 +94,40 @@ export function HomeSamplesSection() {
                 </div>
 
                 {/* Verdict summary from preset report */}
-                <p className="mt-3 line-clamp-3 text-[15px] leading-[1.5] text-ink md:min-h-[4.5rem]">
+                <p className="mt-3 text-[15px] leading-[1.5] text-ink md:min-h-[5.75rem]">
                   {item.verdict}
                 </p>
 
                 {/* Quoted flagged line + fix */}
-                <div className="mt-3 space-y-1.5 rounded-[4px] border border-ink/20 border-l-2 border-l-ink bg-paper px-3 py-2.5">
+                <div className="mt-3 flex flex-1 flex-col justify-between gap-2.5 rounded-[4px] border border-black/10 border-l-[3px] border-l-[#C8281C] bg-[#FEF2F2]/75 p-3.5 text-xs leading-relaxed text-neutral-800">
                   <div>
-                    <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
+                    <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#C8281C]">
                       {STATUS_LABELS.flagged}
                     </span>
-                    <span className="line-clamp-2 font-mono text-[12px] leading-snug text-ink/90 md:min-h-[2.05rem]">
+                    <span className="mt-0.5 block font-mono text-xs leading-relaxed text-neutral-800">
                       &ldquo;{item.flaggedQuote}&rdquo;
                     </span>
                   </div>
-                  <p className="line-clamp-2 font-sans text-[13px] leading-snug text-ink md:min-h-[2.2rem]">
+                  <p className="m-0 font-sans text-xs leading-relaxed text-neutral-800">
                     <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
                       {STATUS_LABELS.fix}:{" "}
                     </span>
                     {item.flaggedFix}
                   </p>
                 </div>
-              </div>
 
-              {/* Card footer */}
-              <div className="mt-auto flex items-center gap-1.5 pt-4 font-mono text-[13px] font-bold text-ink">
-                <span className="underline decoration-2 underline-offset-4 group-hover:decoration-ember">
-                  Read full teardown
-                </span>
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-0.5"
-                />
-              </div>
-            </Link>
+                {/* Card footer */}
+                <div className="flex items-center gap-1.5 pt-4 font-mono text-[13px] font-bold text-ink">
+                  <span className="underline decoration-2 underline-offset-4 group-hover:decoration-ember">
+                    Read full teardown
+                  </span>
+                  <PendingArrow className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
+                </div>
+              </PendingLink>
+            </StaggerItem>
           );
         })}
-      </div>
+      </StaggerGroup>
     </section>
   );
 }

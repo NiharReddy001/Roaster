@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { MECHANICAL_SPRING } from "@/lib/motion";
 
 export interface ReportJumpBarProps {
   hasRewrites: boolean;
@@ -113,7 +115,21 @@ export function ReportJumpBar({
       observer.observe(el);
     }
 
-    return () => observer.disconnect();
+    const handleScrollBottom = () => {
+      const scrollBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+      if (scrollBottom && links.length > 0) {
+        setActiveId(links[links.length - 1]!.id);
+      }
+    };
+
+    window.addEventListener("scroll", handleScrollBottom, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", handleScrollBottom);
+    };
   }, [links, stickyOffset]);
 
   return (
@@ -137,13 +153,21 @@ export function ReportJumpBar({
               aria-current={isActive ? "location" : undefined}
               onClick={() => setActiveId(item.id)}
               className={cn(
-                "inline-flex h-7 shrink-0 items-center rounded-tag border-2 px-2.5 font-mono text-[12px] font-bold transition-[transform,box-shadow] duration-150 ease-out active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black",
+                "relative isolate inline-flex h-7 shrink-0 items-center rounded-tag border-2 border-transparent px-2.5 font-mono text-[12px] font-bold transition-[transform,color,border-color,background-color] duration-150 ease-out active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black",
                 isActive
-                  ? "border-ink bg-ink text-white"
-                  : "border-transparent bg-transparent text-ink hover:border-ink hover:bg-paper"
+                  ? "text-white"
+                  : "bg-transparent text-ink hover:border-ink hover:bg-paper"
               )}
             >
-              {item.label}
+              {isActive ? (
+                <motion.span
+                  layoutId="report-jump-pill"
+                  transition={MECHANICAL_SPRING}
+                  aria-hidden="true"
+                  className="absolute inset-0 z-0 rounded-tag border-2 border-ink bg-ink"
+                />
+              ) : null}
+              <span className="relative z-10">{item.label}</span>
             </a>
           );
         })}

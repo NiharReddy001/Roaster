@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useRef, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
+import { MECHANICAL_SPRING } from "@/lib/motion";
 
 export interface TabOption<T extends string = string> {
   value: T;
@@ -14,6 +16,7 @@ interface SegmentedTabsProps<T extends string> {
   onChange: (value: T) => void;
   ariaLabel: string;
   size?: "sm" | "lg";
+  layoutId?: string;
   className?: string;
 }
 
@@ -23,6 +26,7 @@ export function SegmentedTabs<T extends string>({
   onChange,
   ariaLabel,
   size = "lg",
+  layoutId,
   className,
 }: SegmentedTabsProps<T>) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -76,16 +80,26 @@ export function SegmentedTabs<T extends string>({
             onClick={() => onChange(tab.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "flex-1 cursor-pointer whitespace-nowrap rounded-tag border-2 font-sans font-bold transition-all duration-150 ease-out active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:flex-initial",
+              "relative isolate flex-1 cursor-pointer whitespace-nowrap rounded-tag border-2 font-sans font-bold transition-[transform,color,background-color,border-color] duration-150 ease-out active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:flex-initial",
               size === "lg"
                 ? "min-h-[48px] px-4 text-[16px]"
                 : "min-h-[36px] px-3 text-[14px]",
               isActive
-                ? "border-ink bg-ink text-paper shadow-[2px_2px_0_0_#15110e]"
+                ? layoutId
+                  ? "border-transparent bg-transparent text-paper"
+                  : "border-ink bg-ink text-paper shadow-[2px_2px_0_0_#15110e]"
                 : "border-transparent bg-transparent text-ink hover:-translate-x-[1px] hover:-translate-y-[1px] hover:border-ink/40 hover:bg-sun"
             )}
           >
-            {tab.label}
+            {isActive && layoutId ? (
+              <motion.span
+                layoutId={layoutId}
+                transition={MECHANICAL_SPRING}
+                aria-hidden="true"
+                className="absolute inset-0 z-0 rounded-tag border-2 border-ink bg-ink shadow-[2px_2px_0_0_#15110e]"
+              />
+            ) : null}
+            <span className="relative z-10">{tab.label}</span>
           </button>
         );
       })}

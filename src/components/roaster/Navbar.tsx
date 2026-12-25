@@ -18,6 +18,7 @@ import {
   STARTER_ROASTS_COUNT,
 } from "@/lib/scoring-metadata";
 import { useAccount } from "./AccountProvider";
+import { PendingLink } from "./PendingLink";
 
 const PRIMARY_NAV_LINKS = [
   { href: "/#samples", label: "Sample roasts" },
@@ -36,34 +37,28 @@ export function BrandMark({
     <svg
       width={size}
       height={size}
-      viewBox="0 0 28 28"
+      viewBox="0 0 32 32"
       fill="none"
       aria-hidden="true"
       className={cn("shrink-0", className)}
     >
-      <rect
-        x="1.5"
-        y="1.5"
-        width="25"
-        height="25"
-        rx="4"
-        className="fill-ink stroke-ink"
-        strokeWidth="2"
-      />
+      <rect width="32" height="32" rx="6" className="fill-ember" />
       <path
-        d="M14.5 4.5L20 11.5L17.5 14L20.5 18.5L14 23.5L7.5 18.5L10.5 13L8.5 10.5L14.5 4.5Z"
-        className="fill-ember"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M7.5 5H18.5C22.8 5 25 7.4 25 11.25C25 14.3 23.3 16.5 20.5 17.2L25.2 22.5H19.2L15.2 17.5H13V22.5H7.5V5ZM13 9.2V13.3H17.8C19.2 13.3 19.9 12.5 19.9 11.25C19.9 10 19.2 9.2 17.8 9.2H13Z"
+        fill="#111111"
       />
-      <path
-        d="M14 11L17 15.5L14 20.5L11 15.5L14 11Z"
-        className="fill-sun"
-      />
+      <path d="M7 25.6L25.2 24.8V27.8L7 28.4V25.6Z" fill="#FACC15" />
     </svg>
   );
 }
 
 const NAV_LINK_CLASS =
-  "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-control px-3 text-[15px] font-bold text-ink transition-colors duration-100 hover:bg-tint/70 roast-focus-ring";
+  "group inline-flex min-h-[44px] items-center whitespace-nowrap rounded-control px-3 text-[15px] font-bold text-ink transition-colors duration-100 hover:bg-tint/70 roast-focus-ring";
+
+const NAV_UNDERLINE_CLASS =
+  "relative after:absolute after:-bottom-0.5 after:left-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100 motion-reduce:after:transition-none";
 
 const MOBILE_LINK_CLASS =
   "inline-flex min-h-[44px] w-full items-center justify-start rounded-control border border-ink/25 bg-card px-4 text-[15px] font-bold text-ink transition-colors duration-100 hover:bg-tint/70 roast-focus-ring";
@@ -120,32 +115,33 @@ function NavbarContent({ pathname }: { pathname: string }) {
         {isAuthPage ? (
           <nav
             aria-label="Account navigation"
-            className="hidden shrink-0 items-center gap-1.5 lg:flex"
+            className="hidden shrink-0 items-center gap-2.5 lg:flex"
           >
             <Link
               href="/"
               prefetch={true}
               className={buttonStyles({
-                variant: "ghost",
+                variant: "secondary",
                 size: "md",
-                className: "min-h-[44px] rounded-control px-3 text-[15px]",
+                className: "min-h-[44px] rounded-full bg-white px-4 text-[14px]",
               })}
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
               <span>Home</span>
             </Link>
 
-            <Link
+            <PendingLink
               href={authSwitch.href}
               prefetch={true}
+              showInlineSpinner
               className={buttonStyles({
-                variant: "ghost",
+                variant: "ink",
                 size: "md",
-                className: "min-h-[44px] rounded-control px-3 text-[15px]",
+                className: "min-h-[44px] rounded-control px-4 text-[14px]",
               })}
             >
               {authSwitch.label}
-            </Link>
+            </PendingLink>
           </nav>
         ) : (
           <>
@@ -160,7 +156,7 @@ function NavbarContent({ pathname }: { pathname: string }) {
                   prefetch={true}
                   className={NAV_LINK_CLASS}
                 >
-                  {link.label}
+                  <span className={NAV_UNDERLINE_CLASS}>{link.label}</span>
                 </Link>
               ))}
             </nav>
@@ -211,9 +207,10 @@ function NavbarContent({ pathname }: { pathname: string }) {
                 )
               ) : (
                 <>
-                  <Link
+                  <PendingLink
                     href="/login"
                     prefetch={true}
+                    showInlineSpinner
                     className={buttonStyles({
                       variant: "ghost",
                       size: "md",
@@ -221,11 +218,12 @@ function NavbarContent({ pathname }: { pathname: string }) {
                     })}
                   >
                     Log in
-                  </Link>
+                  </PendingLink>
 
-                  <Link
+                  <PendingLink
                     href="/signup"
                     prefetch={true}
+                    showInlineSpinner
                     className={buttonStyles({
                       variant: "primary",
                       size: "md",
@@ -233,7 +231,7 @@ function NavbarContent({ pathname }: { pathname: string }) {
                     })}
                   >
                     {STARTER_OFFER_SHORT}
-                  </Link>
+                  </PendingLink>
                 </>
               )}
             </div>
@@ -277,7 +275,11 @@ function NavbarContent({ pathname }: { pathname: string }) {
                   href="/"
                   prefetch={true}
                   onClick={() => setMobileOpen(false)}
-                  className={cn(MOBILE_LINK_CLASS, "gap-2")}
+                  className={buttonStyles({
+                    variant: "secondary",
+                    size: "lg",
+                    className: "min-h-[44px] w-full justify-start rounded-full bg-white px-4 text-[15px]",
+                  })}
                 >
                   <ArrowLeft
                     aria-hidden="true"
@@ -286,14 +288,19 @@ function NavbarContent({ pathname }: { pathname: string }) {
                   <span>Home</span>
                 </Link>
 
-                <Link
+                <PendingLink
                   href={authSwitch.href}
                   prefetch={true}
+                  showInlineSpinner
                   onClick={() => setMobileOpen(false)}
-                  className={MOBILE_LINK_CLASS}
+                  className={buttonStyles({
+                    variant: "ink",
+                    size: "lg",
+                    className: "min-h-[44px] w-full justify-start rounded-control px-4 text-[15px]",
+                  })}
                 >
                   {authSwitch.label}
-                </Link>
+                </PendingLink>
               </>
             ) : (
               <>
@@ -363,9 +370,10 @@ function NavbarContent({ pathname }: { pathname: string }) {
                     </div>
                   ) : (
                     <div className="flex flex-col gap-2.5">
-                      <Link
+                      <PendingLink
                         href="/login"
                         prefetch={true}
+                        showInlineSpinner
                         onClick={() => setMobileOpen(false)}
                         className={buttonStyles({
                           variant: "ghost",
@@ -375,10 +383,11 @@ function NavbarContent({ pathname }: { pathname: string }) {
                         })}
                       >
                         Log in
-                      </Link>
-                      <Link
+                      </PendingLink>
+                      <PendingLink
                         href="/signup"
                         prefetch={true}
+                        showInlineSpinner
                         onClick={() => setMobileOpen(false)}
                         className={buttonStyles({
                           variant: "primary",
@@ -387,7 +396,7 @@ function NavbarContent({ pathname }: { pathname: string }) {
                         })}
                       >
                         {STARTER_OFFER_SHORT}
-                      </Link>
+                      </PendingLink>
                     </div>
                   )}
                 </div>

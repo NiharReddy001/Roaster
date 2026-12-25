@@ -12,10 +12,10 @@ interface ButtonStyleOptions {
 
 /* Unified tactile neo-brutalist physics across buttons */
 const PRIMARY_PRESS_CLASSES =
-  "border-2 border-ink shadow-[var(--shadow-tier-cta)] transition-all duration-150 ease-out hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0_0_#15110e] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-[var(--shadow-tier-cta)]";
+  "border-2 border-ink shadow-[var(--shadow-tier-cta)] transition-[transform,box-shadow,background-color,color,border-color] duration-150 ease-out hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[5px_5px_0_0_#111111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-[var(--shadow-tier-cta)] motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0";
 
 const FLAT_BUTTON_CLASSES =
-  "border-2 border-ink shadow-[2px_2px_0_0_#15110e] transition-all duration-150 ease-out hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[3px_3px_0_0_#15110e] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-[2px_2px_0_0_#15110e]";
+  "border-2 border-ink shadow-[2px_2px_0_0_#15110e] transition-[transform,box-shadow,background-color,color,border-color] duration-150 ease-out hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[5px_5px_0_0_#111111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-[2px_2px_0_0_#15110e] motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: cn("bg-ember text-ink hover:bg-heat-raw-bg", PRIMARY_PRESS_CLASSES),
@@ -23,7 +23,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   sun: cn("bg-sun text-ink hover:bg-tint", FLAT_BUTTON_CLASSES),
   ink: cn("bg-ink text-paper hover:bg-ink/90", FLAT_BUTTON_CLASSES),
   ghost:
-    "bg-transparent text-ink border-2 border-transparent shadow-none transition-all duration-150 ease-out hover:-translate-x-[1px] hover:-translate-y-[1px] hover:bg-tint/70 hover:border-ink/25 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0",
+    "bg-transparent text-ink border-2 border-transparent shadow-none transition-[transform,box-shadow,background-color,color,border-color] duration-150 ease-out hover:-translate-x-[2px] hover:-translate-y-[2px] hover:bg-tint/70 hover:border-ink/25 hover:shadow-[5px_5px_0_0_#111111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-65 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -37,7 +37,7 @@ export function buttonStyles({
   className,
 }: ButtonStyleOptions = {}): string {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-sans tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black",
+    "group inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-sans tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     className

@@ -117,8 +117,22 @@ export function RoastUrlForm({
       data-anim="url-form"
       className={cn("w-full", className)}
     >
-      <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1">
+      <div
+        className={cn(
+          "flex flex-col gap-2.5 sm:flex-row",
+          source === "home" ? "items-stretch" : "items-stretch sm:items-center"
+        )}
+      >
+        <div
+          className={cn(
+            "min-w-0 flex-1",
+            source === "home" &&
+              cn(
+                "rounded-control border-2 bg-card transition-shadow duration-150 focus-within:bg-white focus-within:shadow-[4px_4px_0_#111]",
+                hasError ? "border-[#C8281C]" : "border-ink"
+              )
+          )}
+        >
           <label htmlFor={inputId} className="sr-only">
             Landing page URL (e.g. yourapp.com or https://yourapp.com)
           </label>
@@ -140,8 +154,12 @@ export function RoastUrlForm({
             aria-invalid={hasError || undefined}
             aria-describedby={hasError ? errorId : helperId}
             className={cn(
-              "min-h-[52px] w-full min-w-0 rounded-control border-2 bg-card px-4 font-mono text-[15px] font-semibold tracking-normal text-ink placeholder:font-normal placeholder:tracking-normal placeholder:text-ink/50 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-65 sm:text-[16px]",
-              hasError ? "border-[#C8281C]" : "border-ink"
+              source === "home"
+                ? "w-full min-w-0 rounded-control bg-transparent px-4 py-3.5 font-mono text-[15px] font-semibold leading-6 tracking-normal text-ink placeholder:font-normal placeholder:tracking-normal placeholder:text-neutral-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-65 sm:text-[16px]"
+                : cn(
+                    "min-h-[52px] w-full min-w-0 rounded-control border-2 bg-card px-4 font-mono text-[15px] font-semibold tracking-normal text-ink placeholder:font-normal placeholder:tracking-normal placeholder:text-ink/50 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-65 sm:text-[16px]",
+                    hasError ? "border-[#C8281C]" : "border-ink"
+                  )
             )}
           />
         </div>
@@ -151,10 +169,16 @@ export function RoastUrlForm({
           variant="primary"
           size="lg"
           disabled={disabled || isBusy}
-          className="min-h-[52px] w-full shrink-0 sm:w-auto"
+          className={cn(
+            "w-full shrink-0 sm:w-auto",
+            source === "home" ? "min-h-[56px]" : "min-h-[52px]"
+          )}
         >
           <span>{isBusy ? "Roasting…" : "Roast my page"}</span>
-          <ArrowRight aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
+          <ArrowRight
+            aria-hidden="true"
+            className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+          />
         </Button>
       </div>
 

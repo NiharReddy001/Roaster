@@ -86,7 +86,7 @@ export function ScoreBar({
           width: `${clamped}%`,
           transformOrigin: "left center",
           transform: revealed ? "scaleX(1)" : "scaleX(0)",
-          transition: "transform 420ms ease-out",
+          transition: "transform 600ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         className={cn(
           "relative z-0 h-full border-r-2 border-ink motion-reduce:!transform-none motion-reduce:transition-none",

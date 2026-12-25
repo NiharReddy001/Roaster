@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -8,6 +9,7 @@ import { SegmentedTabs, type TabOption } from "@/components/ui/SegmentedTabs";
 import { Tag } from "@/components/ui/Tag";
 import { Toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
+import { SMOOTH_REVEAL_EASE } from "@/lib/motion";
 import type { NormalizedRewrite } from "@/lib/roast";
 import { sanitizeCtaList, sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
 
@@ -183,6 +185,7 @@ export function RewritesSection({
             }}
             ariaLabel="Rewrite angles"
             size="lg"
+            layoutId="rewrite-angle-tab"
             className="shadow-none"
           />
         </div>
@@ -211,7 +214,7 @@ export function RewritesSection({
               <div className="space-y-3">
                 <h3
                   className={cn(
-                    "font-display font-extrabold tracking-[-0.025em] text-ink [overflow-wrap:anywhere]",
+                    "min-h-[4.5rem] font-display font-extrabold tracking-[-0.025em] text-ink [overflow-wrap:anywhere]",
                     isLongBeforeHeadline
                       ? "text-xl leading-snug md:text-2xl"
                       : "text-[24px] leading-[1.12] sm:text-[26px]",
@@ -280,88 +283,122 @@ export function RewritesSection({
 
           {/* After: Browser Chrome + Delta Chips + Top-Pinned Copy + WHY IT CONVERTS BETTER Strip */}
           <Card
-            key={activeRewrite.angle}
             surface="card"
             data-anim="rewrite-card"
-            className="roast-rewrite-enter flex h-full flex-col overflow-hidden lg:col-span-7"
+            className="flex h-full flex-col overflow-hidden lg:col-span-7"
           >
             <MiniBrowserChrome domain={domain} />
 
-            <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-paper px-5 py-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Tag tone="mint">AFTER</Tag>
-                {deltaChips.map((chip) => (
-                  <span
-                    key={chip}
-                    className="inline-flex items-center rounded-[4px] border border-ink bg-card px-2 py-0.5 font-mono text-[11px] font-bold text-ink"
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </div>
-
-              <Tag tone="sun">{activeRewrite.angle}</Tag>
+            <div className="flex min-h-[54px] items-center justify-between gap-3 border-b-2 border-ink bg-paper px-5 py-2.5">
+              <Tag tone="mint">AFTER</Tag>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeRewrite.angle}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16, ease: SMOOTH_REVEAL_EASE }}
+                >
+                  <Tag tone="sun">{activeRewrite.angle}</Tag>
+                </motion.div>
+              </AnimatePresence>
             </div>
 
-            <div className="flex flex-1 flex-col justify-start gap-5 p-6">
-              <div className="space-y-3">
-                <h3 className="font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
-                  {renderWithPlaceholders(activeRewrite.headline)}
-                </h3>
-
-                <p className="text-[17px] leading-[1.6] text-ink sm:text-[18px] [overflow-wrap:anywhere]">
-                  {renderWithPlaceholders(activeRewrite.subheadline)}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-ember px-4 py-2 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]">
-                  {activeRewrite.primaryCta}
-                </span>
-                {activeRewrite.secondaryCta ? (
-                  <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-card px-4 py-2 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]">
-                    {activeRewrite.secondaryCta}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-
-            {/* Why it converts better strip + Copy rewrite button */}
-            <div className="mt-auto flex flex-col justify-between gap-4 border-t-2 border-ink bg-sun px-5 py-4 sm:flex-row sm:items-center">
-              <div className="min-w-0 space-y-1">
-                <p className="font-sans text-[13px] font-extrabold uppercase tracking-[0.04em] text-ink">
-                  Why it converts better
-                </p>
-                <p className="text-[15px] font-medium leading-[1.5] text-ink [overflow-wrap:anywhere]">
-                  {activeRewrite.whyItConvertsBetter}
-                </p>
-              </div>
-
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={handleCopyRewrite}
-                className={cn(
-                  "w-full shrink-0 gap-2 tracking-normal sm:w-auto",
-                  copied && "bg-mint text-ink hover:bg-mint"
-                )}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeRewrite.angle}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: SMOOTH_REVEAL_EASE }}
+                className="flex flex-1 flex-col"
               >
-                {copied ? (
-                  <Check
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
-                  />
-                ) : (
-                  <Copy
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
-                  />
-                )}
-                <span className="whitespace-nowrap">
-                  {copied ? "Copied ✓" : "Copy rewrite"}
-                </span>
-              </Button>
-            </div>
+                <div className="flex flex-1 flex-col justify-start gap-5 p-6">
+                  <div className="space-y-3">
+                    <h3 className="min-h-[4.5rem] font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[28px] [overflow-wrap:anywhere]">
+                      {renderWithPlaceholders(activeRewrite.headline)}
+                    </h3>
+
+                    <p className="text-[17px] leading-[1.6] text-ink sm:text-[18px] [overflow-wrap:anywhere]">
+                      {renderWithPlaceholders(activeRewrite.subheadline)}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-ember px-4 py-2 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]">
+                      {activeRewrite.primaryCta}
+                    </span>
+                    {activeRewrite.secondaryCta ? (
+                      <span className="inline-flex min-h-[44px] items-center rounded-control border-2 border-ink bg-card px-4 py-2 font-sans text-[16px] font-bold text-ink [overflow-wrap:anywhere]">
+                        {activeRewrite.secondaryCta}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Compact delta chips meta strip above Why it converts better */}
+                <div className="mt-auto border-t-2 border-ink/15 bg-card px-5 py-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {deltaChips.map((chip) => (
+                      <span
+                        key={chip}
+                        className="inline-flex items-center rounded-[4px] border border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold text-ink"
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Why it converts better strip + Copy rewrite button */}
+                <div className="flex flex-col justify-between gap-4 border-t-2 border-ink bg-sun px-5 py-4 sm:flex-row sm:items-center">
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-sans text-[13px] font-extrabold uppercase tracking-[0.04em] text-ink">
+                      Why it converts better
+                    </p>
+                    <p className="text-[15px] font-medium leading-[1.5] text-ink [overflow-wrap:anywhere]">
+                      {activeRewrite.whyItConvertsBetter}
+                    </p>
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={handleCopyRewrite}
+                    className={cn(
+                      "w-full shrink-0 gap-2 tracking-normal sm:w-auto",
+                      copied && "bg-mint text-ink hover:bg-mint"
+                    )}
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={copied ? "copied" : "copy"}
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.16, ease: SMOOTH_REVEAL_EASE }}
+                        className="inline-flex items-center gap-2"
+                      >
+                        {copied ? (
+                          <Check
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
+                          />
+                        ) : (
+                          <Copy
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 stroke-[2.5] text-ink"
+                          />
+                        )}
+                        <span className="whitespace-nowrap">
+                          {copied ? "Copied ✓" : "Copy rewrite"}
+                        </span>
+                      </motion.span>
+                    </AnimatePresence>
+                  </Button>
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </Card>
         </div>
       </section>

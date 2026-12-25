@@ -1,7 +1,9 @@
 import { Card } from "@/components/ui/Card";
+import { StaggerGroup, StaggerItem } from "@/components/ui/MotionPrimitives";
 import { ScoreBar } from "@/components/ui/ScoreBar";
 import { Stamp } from "@/components/ui/Stamp";
 import { Tag } from "@/components/ui/Tag";
+import { ScoreOdometer } from "./ScoreOdometer";
 import { cn } from "@/lib/cn";
 import type { NormalizedPillar } from "@/lib/roast";
 import { sanitizeDisplayText } from "@/lib/sanitizeDisplayText";
@@ -38,7 +40,7 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
         </p>
       </div>
 
-      <div className="space-y-5">
+      <StaggerGroup className="space-y-5">
         {sortedPillars.map((pillar) => {
           const resolvedKey = resolvePillarKey(pillar.key, pillar.name);
           const canonical = resolvedKey ? PILLAR_BY_KEY[resolvedKey] : null;
@@ -68,104 +70,107 @@ export function PillarsSection({ pillars }: PillarsSectionProps) {
                   : "border-l-heat-golden-bg";
 
           return (
-            <Card
-              key={displayKey}
-              id={`pillar-${displayKey}`}
-              surface="card"
-              className={cn(
-                "scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)] border-l-[6px] p-5 md:p-6",
-                tierAccentClass
-              )}
-            >
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center lg:gap-7">
-                {/* Left Column: Pillar Name + Big Score + Bar + Score Band */}
-                <div className="flex flex-col justify-center gap-4 border-b-2 border-ink/15 pb-5 lg:col-span-4 lg:border-r-2 lg:border-b-0 lg:pr-6 lg:pb-0">
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
+            <StaggerItem key={displayKey}>
+              <Card
+                id={`pillar-${displayKey}`}
+                surface="card"
+                className={cn(
+                  "scroll-mt-[calc(var(--report-sticky-offset,130px)+28px)] border-l-[6px] p-5 md:p-6",
+                  tierAccentClass
+                )}
+              >
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-[200px_1fr] md:items-start md:gap-7">
+                  {/* Left Column: Pillar Name + Big Score + Bar + Metadata */}
+                  <div className="flex flex-col justify-start gap-3 border-b-2 border-ink/15 pb-5 md:self-stretch md:border-r-2 md:border-b-0 md:pr-6 md:pb-0">
+                    <div className="space-y-2">
                       <Stamp score={pillar.score} size="sm" />
-                      {weightPercent !== null ? (
-                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-ink/65">
-                          WEIGHT {weightPercent}%
+                      <h3 className="font-display text-[22px] font-extrabold leading-[1.12] tracking-[-0.025em] text-ink">
+                        {displayName}
+                      </h3>
+                    </div>
+
+                    <div>
+                      <div className="flex items-baseline gap-1.5">
+                        <ScoreOdometer
+                          value={pillar.score}
+                          durationMs={600}
+                          startOnView
+                          className="font-display text-[48px] font-extrabold leading-[0.9] tracking-[-0.04em] text-ink tabular-nums sm:text-[54px]"
+                        />
+                        <span className="font-mono text-[14px] font-bold tabular-nums text-ink">
+                          /100
                         </span>
-                      ) : null}
-                    </div>
-                    <h3 className="font-display text-[24px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[26px]">
-                      {displayName}
-                    </h3>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <div className="flex items-baseline gap-1.5">
-                      <span
-                        data-anim="score-number"
-                        className="font-display text-[52px] font-extrabold leading-[0.9] tracking-[-0.04em] text-ink tabular-nums sm:text-[62px]"
-                      >
-                        {pillar.score}
-                      </span>
-                      <span className="font-mono text-[15px] font-bold text-ink">
-                        /100
-                      </span>
-                    </div>
-                    <ScoreBar score={pillar.score} height={12} trackBg="paper" />
-                  </div>
-                </div>
-
-                {/* Right Column: Quote, Diagnosis (17-18px), Fix/Upgrade Block */}
-                <div className="flex min-w-0 flex-col justify-start gap-4 lg:col-span-8">
-                  {showQuoteBlock ? (
-                    <div
-                      className={cn(
-                        "flex flex-col items-start gap-2 rounded-[6px] border border-l-4 px-4 py-3",
-                        isStrong
-                          ? "border-emerald-200 border-l-emerald-600 bg-[#ECFDF5]"
-                          : "border-red-200 border-l-red-600 bg-[#FEF2F2]"
-                      )}
-                    >
-                      <Tag tone={isStrong ? "mint" : "ember"}>
-                        {isStrong ? STATUS_LABELS.strong : STATUS_LABELS.flagged}
-                      </Tag>
-
-                      <p className="m-0 font-mono text-[13px] leading-relaxed text-[#111111] [overflow-wrap:anywhere]">
-                        {hasMissingPlaceholder ? (
-                          <span className="italic">
-                            No clear copy detected above the fold
-                          </span>
-                        ) : (
-                          <span>“{cleanQuote}”</span>
-                        )}
+                      </div>
+                      <div className="mt-2.5">
+                        <ScoreBar score={pillar.score} height={12} trackBg="paper" />
+                      </div>
+                      <p className="mt-2.5 font-mono text-[11px] font-bold leading-snug text-ink/70">
+                        {weightPercent !== null
+                          ? `Weight: ${weightPercent}% · ${isStrong ? "Passed checks" : "1 issue flagged"}`
+                          : isStrong
+                            ? "Passed checks"
+                            : "1 issue flagged"}
                       </p>
                     </div>
-                  ) : null}
+                  </div>
 
-                  {diagnosis ? (
-                    <p className="text-[17px] leading-relaxed text-ink [overflow-wrap:anywhere]">
-                      {diagnosis}
-                    </p>
-                  ) : null}
-
-                  {pillar.fix ? (
-                    <div className="flex flex-col items-start gap-3 rounded-control border-[1.5px] border-ink bg-[#FEFCE8] px-4 py-3 sm:flex-row sm:items-start">
-                      <Tag
-                        tone={isStrong ? "mint" : "ink"}
+                  {/* Right Column: Quote, Diagnosis (17-18px), Fix/Upgrade Block */}
+                  <div className="flex min-w-0 flex-col justify-start gap-4">
+                    {showQuoteBlock ? (
+                      <div
                         className={cn(
-                          "shrink-0",
-                          !isStrong &&
-                            "border-[#111111] bg-[#111111] text-[#FACC15]"
+                          "flex flex-col items-start gap-2 rounded-[6px] border border-l-4 px-4 py-3",
+                          isStrong
+                            ? "border-emerald-200 border-l-emerald-600 bg-[#ECFDF5]"
+                            : "border-red-200 border-l-red-600 bg-[#FEF2F2]"
                         )}
                       >
-                        {isStrong ? STATUS_LABELS.upgrade : STATUS_LABELS.fix}
-                      </Tag>
-                      <p className="text-[16px] font-medium leading-relaxed text-ink [overflow-wrap:anywhere]">
-                        {pillar.fix}
+                        <Tag tone={isStrong ? "mint" : "ember"}>
+                          {isStrong ? STATUS_LABELS.strong : STATUS_LABELS.flagged}
+                        </Tag>
+
+                        <p className="m-0 font-mono text-[13px] leading-relaxed text-[#111111] [overflow-wrap:anywhere]">
+                          {hasMissingPlaceholder ? (
+                            <span className="italic">
+                              No clear copy detected above the fold
+                            </span>
+                          ) : (
+                            <span>“{cleanQuote}”</span>
+                          )}
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {diagnosis ? (
+                      <p className="text-[17px] leading-relaxed text-ink [overflow-wrap:anywhere]">
+                        {diagnosis}
                       </p>
-                    </div>
-                  ) : null}
+                    ) : null}
+
+                    {pillar.fix ? (
+                      <div className="flex items-start gap-2.5 rounded-control border-[1.5px] border-ink bg-[#FEFCE8] px-4 py-3">
+                        <Tag
+                          tone={isStrong ? "mint" : "ink"}
+                          className={cn(
+                            "shrink-0",
+                            !isStrong &&
+                              "border-[#111111] bg-[#111111] text-[#FACC15]"
+                          )}
+                        >
+                          {isStrong ? STATUS_LABELS.upgrade : STATUS_LABELS.fix}
+                        </Tag>
+                        <p className="pt-0.5 text-[16px] font-medium leading-relaxed text-ink [overflow-wrap:anywhere]">
+                          {pillar.fix}
+                        </p>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+            </StaggerItem>
           );
         })}
-      </div>
+      </StaggerGroup>
     </section>
   );
 }

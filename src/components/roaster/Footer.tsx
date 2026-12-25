@@ -35,7 +35,10 @@ const SAMPLE_LINKS = [
 ] as const;
 
 const FOOTER_LINK_CLASS =
-  "inline-flex min-h-[36px] items-center rounded-[2px] text-[15px] font-medium text-paper no-underline hover:underline decoration-2 underline-offset-4 transition-colors duration-150 ease-out hover:text-sun hover:decoration-sun focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun";
+  "group inline-flex min-h-[36px] items-center rounded-[2px] text-[15px] font-medium text-paper no-underline transition-colors duration-150 ease-out hover:text-sun focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun";
+
+const FOOTER_UNDERLINE_CLASS =
+  "relative after:absolute after:-bottom-0.5 after:left-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:bg-sun after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100 motion-reduce:after:transition-none";
 
 const FOOTER_HEADING_CLASS =
   "font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-sun";
@@ -49,7 +52,7 @@ function FooterAccountLinks({ pathname }: { pathname: string }) {
         {pathname !== "/dashboard" ? (
           <li>
             <Link href="/dashboard" prefetch={true} className={FOOTER_LINK_CLASS}>
-              Dashboard
+              <span className={FOOTER_UNDERLINE_CLASS}>Dashboard</span>
             </Link>
           </li>
         ) : null}
@@ -59,7 +62,7 @@ function FooterAccountLinks({ pathname }: { pathname: string }) {
             onClick={() => void signOut({ callbackUrl: "/" })}
             className={cn(FOOTER_LINK_CLASS, "cursor-pointer")}
           >
-            Log out
+            <span className={FOOTER_UNDERLINE_CLASS}>Log out</span>
           </button>
         </li>
       </ul>
@@ -71,14 +74,14 @@ function FooterAccountLinks({ pathname }: { pathname: string }) {
       {pathname !== "/login" ? (
         <li>
           <Link href="/login" prefetch={true} className={FOOTER_LINK_CLASS}>
-            Log in
+            <span className={FOOTER_UNDERLINE_CLASS}>Log in</span>
           </Link>
         </li>
       ) : null}
       {pathname !== "/signup" ? (
         <li>
           <Link href="/signup" prefetch={true} className={FOOTER_LINK_CLASS}>
-            Sign up
+            <span className={FOOTER_UNDERLINE_CLASS}>Sign up</span>
           </Link>
         </li>
       ) : null}
@@ -126,7 +129,7 @@ export function Footer() {
                       prefetch={true}
                       className={FOOTER_LINK_CLASS}
                     >
-                      {link.label}
+                      <span className={FOOTER_UNDERLINE_CLASS}>{link.label}</span>
                     </Link>
                   </li>
                 ))}
@@ -143,7 +146,7 @@ export function Footer() {
                       prefetch={true}
                       className={FOOTER_LINK_CLASS}
                     >
-                      {link.label}
+                      <span className={FOOTER_UNDERLINE_CLASS}>{link.label}</span>
                     </Link>
                   </li>
                 ))}

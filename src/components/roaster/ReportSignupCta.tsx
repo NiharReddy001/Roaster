@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
+import { RevealScale } from "@/components/ui/MotionPrimitives";
 import { STARTER_OFFER } from "@/lib/scoring";
 
 export interface ReportSignupCtaProps {
@@ -14,7 +15,7 @@ export function ReportSignupCta({ isAuthenticated }: ReportSignupCtaProps) {
 
   return (
     <section aria-label="Create a free Roaster account">
-      <div className="rounded-card border-2 border-ink bg-ink p-6 text-paper shadow-[6px_6px_0_0_var(--color-heat-raw-bg)] sm:p-8">
+      <RevealScale className="rounded-card border-2 border-ink bg-ink p-6 text-paper shadow-[6px_6px_0_0_var(--color-heat-raw-bg)] sm:p-8">
         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl space-y-2.5">
             <h2 className="font-display text-[clamp(24px,3.2vw,34px)] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#FAF5EB]">
@@ -38,7 +39,7 @@ export function ReportSignupCta({ isAuthenticated }: ReportSignupCtaProps) {
               <span>{STARTER_OFFER.ctaLabel}</span>
               <ArrowRight
                 aria-hidden="true"
-                className="h-4 w-4 stroke-[2.5]"
+                className="h-4 w-4 stroke-[2.5] transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
               />
             </Link>
 
@@ -51,7 +52,7 @@ export function ReportSignupCta({ isAuthenticated }: ReportSignupCtaProps) {
             </Link>
           </div>
         </div>
-      </div>
+      </RevealScale>
     </section>
   );
 }

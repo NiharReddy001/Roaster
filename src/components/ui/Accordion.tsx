@@ -1,8 +1,10 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { SMOOTH_REVEAL_EASE } from "@/lib/motion";
 
 interface AccordionProps {
   title: string;
@@ -40,24 +42,34 @@ export function Accordion({
 
         <span className="flex shrink-0 items-center gap-3 font-mono text-[14px] text-sun">
           {meta ? <span>{meta}</span> : null}
-          <ChevronDown
+          <motion.span
             aria-hidden="true"
-            className={cn(
-              "h-5 w-5 transition-transform duration-150",
-              open && "rotate-180"
-            )}
-          />
+            animate={{ rotate: open ? 180 : 0 }}
+            transition={{ duration: 0.25, ease: SMOOTH_REVEAL_EASE }}
+            className="inline-flex items-center justify-center"
+          >
+            <ChevronDown className="h-5 w-5" />
+          </motion.span>
         </span>
       </button>
 
-      {open ? (
-        <div
-          id={contentId}
-          className="border-t-2 border-paper/25 bg-ink p-6 font-mono text-[14px] leading-relaxed text-paper"
-        >
-          {children}
-        </div>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            id={contentId}
+            key="content"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: SMOOTH_REVEAL_EASE }}
+            className="overflow-hidden"
+          >
+            <div className="border-t-2 border-paper/25 bg-ink p-6 font-mono text-[14px] leading-relaxed text-paper">
+              {children}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

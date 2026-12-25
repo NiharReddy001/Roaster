@@ -12,6 +12,7 @@ import {
 import { Footer } from "@/components/roaster/Footer";
 import { Navbar } from "@/components/roaster/Navbar";
 import { TopProgressBar } from "@/components/roaster/TopProgressBar";
+import { MotionProvider } from "@/components/ui/MotionProvider";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
 import { getServerAccountUser } from "@/lib/serverAccount";
 import "./globals.css";
@@ -60,19 +61,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${bricolageGrotesque.variable} ${instrumentSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-paper-grid text-ink font-sans selection:bg-sun selection:text-ink">
-        <AccountProvider>
-          <Suspense fallback={null}>
-            <AccountHydrator />
-            <TopProgressBar />
-            <ScrollToTop />
-          </Suspense>
+        <MotionProvider>
+          <AccountProvider>
+            <Suspense fallback={null}>
+              <AccountHydrator />
+              <TopProgressBar />
+              <ScrollToTop />
+            </Suspense>
 
-          <div className="flex min-h-screen flex-col text-ink">
-            <Navbar />
-            <main className="relative z-10 flex-1">{children}</main>
-            <Footer />
-          </div>
-        </AccountProvider>
+            <div className="flex min-h-screen flex-col text-ink">
+              <Navbar />
+              <main className="relative z-10 flex-1">{children}</main>
+              <Footer />
+            </div>
+          </AccountProvider>
+        </MotionProvider>
       </body>
     </html>
   );
